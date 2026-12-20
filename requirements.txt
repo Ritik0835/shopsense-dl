@@ -37,6 +37,7 @@ pydantic_core==2.50.5
 Pygments==2.21.0
 pyparsing==3.3.4
 python-dateutil==4.0.0
+python-multipart==0.0.37
 PyYAML==6.0.5
 regex==2026.12.19
 rich==15.0.0
