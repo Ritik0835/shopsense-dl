@@ -1,0 +1,5 @@
+__pycache__/
+samples/
+train.py
+data.py
+make_samples.py
