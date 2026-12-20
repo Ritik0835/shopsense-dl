@@ -7,7 +7,7 @@ MAX_LEN = 128
 
 
 def get_loaders(n_train=3000, n_test=1000, batch_size=16):
-    ds = load_dataset("imdb")
+    ds = load_dataset("stanfordnlp/imdb")
     # shuffle first: the raw IMDB split is sorted by label
     train = ds["train"].shuffle(seed=42).select(range(n_train))
     test = ds["test"].shuffle(seed=42).select(range(n_test))
