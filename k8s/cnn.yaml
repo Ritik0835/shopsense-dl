@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cnn
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cnn
+  template:
+    metadata:
+      labels:
+        app: cnn
+    spec:
+      containers:
+        - name: cnn
+          image: shopsense-cnn:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 512Mi
+              cpu: 500m
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cnn
+spec:
+  selector:
+    app: cnn
+  ports:
+    - port: 80
+      targetPort: 8000
