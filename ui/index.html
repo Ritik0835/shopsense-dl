@@ -24,7 +24,7 @@
   header h1 { margin: 0 0 6px; font-size: 1.7rem; }
   header p { margin: 0; color: var(--muted); }
   main {
-    max-width: 1100px; margin: 0 auto; padding: 20px;
+    max-width: 1200px; margin: 0 auto; padding: 20px;
     display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   }
   .card {
@@ -47,11 +47,11 @@
   }
   button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   button:disabled { opacity: 0.6; cursor: wait; }
-  .out { min-height: 1.5em; font-weight: 600; }
+  .out { min-height: 1.5em; font-weight: 600; white-space: pre-line; }
   .out.err { color: var(--bad); }
   .good { color: var(--ok); }
   .bad { color: var(--bad); }
-  #preview { max-width: 110px; border-radius: 8px; border: 1px solid var(--border); }
+  .preview { max-width: 110px; border-radius: 8px; border: 1px solid var(--border); }
   .check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--muted); }
   .check input { width: auto; }
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 10px 20px 30px; }
@@ -60,20 +60,33 @@
 <body>
 <header>
   <h1>ShopSense Smart Retail Intelligence</h1>
-  <p>Three PyTorch models, each running as its own service on Kubernetes</p>
+  <p>Four PyTorch models, each running as its own service on Kubernetes</p>
 </header>
 
 <main>
   <section class="card">
-    <h2>Product image classifier</h2>
-    <span class="tag">CNN trained on Fashion-MNIST</span>
+    <h2>Fashion image classifier</h2>
+    <span class="tag">CNN trained by us on Fashion-MNIST (10 fashion classes)</span>
     <label for="file">Upload a clothing or shoe image</label>
     <input type="file" id="file" accept="image/*">
-    <img id="preview" alt="Preview of the uploaded image" hidden>
+    <img id="preview" class="preview" alt="Preview of the uploaded image" hidden>
     <label class="check"><input type="checkbox" id="invert" checked> Invert colors (use for photos on a light background)</label>
     <button id="classify">Classify</button>
     <div class="out" id="imgOut"></div>
-    <span class="tag">Tip: the model learned small grayscale images of one item on a dark background. Clean product shots work best.</span>
+    <span class="tag">It only knows 10 fashion classes, so anything else gets forced into one of them.</span>
+  </section>
+
+  <section class="card">
+    <h2>Recognize anything</h2>
+    <span class="tag">CLIP (pretrained transformer): you choose the labels</span>
+    <label for="clipFile">Upload any image</label>
+    <input type="file" id="clipFile" accept="image/*">
+    <img id="clipPreview" class="preview" alt="Preview of the uploaded image" hidden>
+    <label for="clipLabels">Labels to choose from (comma separated, optional)</label>
+    <textarea id="clipLabels" placeholder="airplane, plastic chair, laptop, backpack"></textarea>
+    <button id="clipRun">Recognize</button>
+    <div class="out" id="clipOut"></div>
+    <span class="tag">Leave the labels empty to use a default list of common objects. It can only pick from the labels it is given.</span>
   </section>
 
   <section class="card">
@@ -108,7 +121,7 @@
 </main>
 
 <footer>
-  Results on held-out data: CNN 91.2% accuracy, DistilBERT 82.3% accuracy, LSTM slightly better than RNN on the sales series.
+  Results on held-out data: fashion CNN 91.2% accuracy, DistilBERT 82.3% accuracy, LSTM slightly better than RNN on the sales series.
 </footer>
 
 <script>
@@ -139,21 +152,24 @@
     }
   }
 
-  // ---- Image classifier ----
-  let currentImage = null;
+  function loadPreview(inputEl, previewEl, onLoaded) {
+    inputEl.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        onLoaded(img);
+        previewEl.src = url;
+        previewEl.hidden = false;
+      };
+      img.src = url;
+    });
+  }
 
-  $("file").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      currentImage = img;
-      $("preview").src = url;
-      $("preview").hidden = false;
-    };
-    img.src = url;
-  });
+  // ---- Fashion CNN ----
+  let currentImage = null;
+  loadPreview($("file"), $("preview"), (img) => { currentImage = img; });
 
   $("classify").addEventListener("click", () => {
     const out = $("imgOut");
@@ -183,8 +199,50 @@
       const form = new FormData();
       form.append("file", blob, "image.png");
       const data = await call("/cnn/predict-image", { method: "POST", body: form });
+      let msg = data.label + " (" + (data.confidence * 100).toFixed(1) + "% confidence)";
+      if (data.confidence < 0.6) {
+        msg += "\nLow confidence: this model only knows 10 fashion classes.";
+        out.className = "out bad";
+      } else {
+        out.className = "out good";
+      }
+      out.textContent = msg;
+    });
+  });
+
+  // ---- CLIP ----
+  let clipImage = null;
+  loadPreview($("clipFile"), $("clipPreview"), (img) => { clipImage = img; });
+
+  $("clipRun").addEventListener("click", () => {
+    const out = $("clipOut");
+    if (!clipImage) {
+      out.className = "out err";
+      out.textContent = "Choose an image first";
+      return;
+    }
+    run($("clipRun"), out, async () => {
+      // shrink big photos so the upload stays small
+      const max = 512;
+      const scale = Math.min(1, max / Math.max(clipImage.width, clipImage.height));
+      const w = Math.max(1, Math.round(clipImage.width * scale));
+      const h = Math.max(1, Math.round(clipImage.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(clipImage, 0, 0, w, h);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      const form = new FormData();
+      form.append("file", blob, "image.jpg");
+      form.append("labels", $("clipLabels").value);
+      const data = await call("/clip/classify", { method: "POST", body: form });
       out.className = "out good";
-      out.textContent = data.label + " (" + (data.confidence * 100).toFixed(1) + "% confidence)";
+      out.textContent = data.results
+        .map((r) => r.label + ": " + (r.confidence * 100).toFixed(1) + "%")
+        .join("\n");
     });
   });
 
@@ -211,8 +269,8 @@
         body: JSON.stringify({ history: nums, model: $("fmodel").value, days: days }),
       });
       out.className = "out good";
-      out.textContent = data.model.toUpperCase() + " forecast: " +
-        data.forecast.map((v, i) => "+" + (i + 1) + "d: " + v).join("  |  ");
+      out.textContent = data.model.toUpperCase() + " forecast:\n" +
+        data.forecast.map((v, i) => "+" + (i + 1) + "d: " + v).join("\n");
     });
   });
 
