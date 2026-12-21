@@ -3,3 +3,4 @@ data/
 *.pt
 __pycache__/
 sentiment/model/
+clip/model/
