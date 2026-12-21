@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopSense DL Demo</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1c2430; --muted: #5d6b7c;
+    --accent: #2f5fd0; --border: #dde2e9; --ok: #1a7f4b; --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12161c; --card: #1b212a; --text: #e8ecf1; --muted: #9aa7b6;
+      --accent: #6c97f5; --border: #2c3541; --ok: #4cc38a; --bad: #ef7b6e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5;
+  }
+  header { padding: 28px 20px 8px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-size: 1.7rem; }
+  header p { margin: 0; color: var(--muted); }
+  main {
+    max-width: 1100px; margin: 0 auto; padding: 20px;
+    display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card h2 { margin: 0; font-size: 1.1rem; }
+  .tag { font-size: 0.78rem; color: var(--muted); }
+  label { font-size: 0.9rem; color: var(--muted); }
+  textarea, select, input[type="number"], input[type="file"] {
+    width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font: inherit;
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 100px; }
+  button {
+    padding: 9px 14px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600;
+  }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .out { min-height: 1.5em; font-weight: 600; }
+  .out.err { color: var(--bad); }
+  .good { color: var(--ok); }
+  .bad { color: var(--bad); }
+  #preview { max-width: 110px; border-radius: 8px; border: 1px solid var(--border); }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+  .check input { width: auto; }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 10px 20px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ShopSense Smart Retail Intelligence</h1>
+  <p>Three PyTorch models, each running as its own service on Kubernetes</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Product image classifier</h2>
+    <span class="tag">CNN trained on Fashion-MNIST</span>
+    <label for="file">Upload a clothing or shoe image</label>
+    <input type="file" id="file" accept="image/*">
+    <img id="preview" alt="Preview of the uploaded image" hidden>
+    <label class="check"><input type="checkbox" id="invert" checked> Invert colors (use for photos on a light background)</label>
+    <button id="classify">Classify</button>
+    <div class="out" id="imgOut"></div>
+    <span class="tag">Tip: the model learned small grayscale images of one item on a dark background. Clean product shots work best.</span>
+  </section>
+
+  <section class="card">
+    <h2>Sales forecast</h2>
+    <span class="tag">RNN and LSTM trained on synthetic daily sales</span>
+    <label for="hist">Last 30 daily sales values (comma separated)</label>
+    <textarea id="hist" placeholder="150.0, 158.2, ..."></textarea>
+    <div class="row">
+      <select id="fmodel" aria-label="Model">
+        <option value="lstm">LSTM</option>
+        <option value="rnn">RNN</option>
+      </select>
+      <input type="number" id="fdays" min="1" max="7" value="3" aria-label="Days to forecast">
+    </div>
+    <div class="row">
+      <button class="secondary" id="fillEx">Fill example data</button>
+      <button id="runForecast">Forecast</button>
+    </div>
+    <div class="out" id="fcOut"></div>
+    <span class="tag">Multi-day forecasts feed each prediction back in, so errors build up after a few days.</span>
+  </section>
+
+  <section class="card">
+    <h2>Review sentiment</h2>
+    <span class="tag">DistilBERT fine-tuned on IMDB reviews</span>
+    <label for="review">Write a review</label>
+    <textarea id="review" placeholder="Great product, totally worth the price!"></textarea>
+    <button id="runSent">Analyze</button>
+    <div class="out" id="sentOut"></div>
+    <span class="tag">Trained on movie reviews, so product reviews may be less accurate.</span>
+  </section>
+</main>
+
+<footer>
+  Results on held-out data: CNN 91.2% accuracy, DistilBERT 82.3% accuracy, LSTM slightly better than RNN on the sales series.
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  async function call(url, options) {
+    const res = await fetch(url, options);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok) {
+      const d = data && data.detail;
+      throw new Error(typeof d === "string" ? d : "Request failed (" + res.status + ")");
+    }
+    return data;
+  }
+
+  async function run(button, out, task) {
+    button.disabled = true;
+    out.className = "out";
+    out.textContent = "Working...";
+    try {
+      await task();
+    } catch (err) {
+      out.className = "out err";
+      out.textContent = err.message || "Something went wrong";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // ---- Image classifier ----
+  let currentImage = null;
+
+  $("file").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      currentImage = img;
+      $("preview").src = url;
+      $("preview").hidden = false;
+    };
+    img.src = url;
+  });
+
+  $("classify").addEventListener("click", () => {
+    const out = $("imgOut");
+    if (!currentImage) {
+      out.className = "out err";
+      out.textContent = "Choose an image first";
+      return;
+    }
+    run($("classify"), out, async () => {
+      const size = 112;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(currentImage, 0, 0, size, size);
+      const px = ctx.getImageData(0, 0, size, size);
+      const d = px.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if ($("invert").checked) v = 255 - v;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      ctx.putImageData(px, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      const form = new FormData();
+      form.append("file", blob, "image.png");
+      const data = await call("/cnn/predict-image", { method: "POST", body: form });
+      out.className = "out good";
+      out.textContent = data.label + " (" + (data.confidence * 100).toFixed(1) + "% confidence)";
+    });
+  });
+
+  // ---- Forecast ----
+  $("fillEx").addEventListener("click", () => {
+    const values = [];
+    for (let i = 0; i < 30; i++) {
+      values.push((150 + 15 * Math.sin((2 * Math.PI * i) / 7) + 0.05 * i).toFixed(1));
+    }
+    $("hist").value = values.join(", ");
+  });
+
+  $("runForecast").addEventListener("click", () => {
+    const out = $("fcOut");
+    run($("runForecast"), out, async () => {
+      const nums = $("hist").value.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (nums.length !== 30 || nums.some((n) => Number.isNaN(n))) {
+        throw new Error("Enter exactly 30 numbers (you have " + nums.length + ")");
+      }
+      const days = Math.min(7, Math.max(1, Number($("fdays").value) || 1));
+      const data = await call("/forecast/forecast", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ history: nums, model: $("fmodel").value, days: days }),
+      });
+      out.className = "out good";
+      out.textContent = data.model.toUpperCase() + " forecast: " +
+        data.forecast.map((v, i) => "+" + (i + 1) + "d: " + v).join("  |  ");
+    });
+  });
+
+  // ---- Sentiment ----
+  $("runSent").addEventListener("click", () => {
+    const out = $("sentOut");
+    run($("runSent"), out, async () => {
+      const text = $("review").value.trim();
+      if (!text) throw new Error("Write a review first");
+      const data = await call("/sentiment/sentiment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text }),
+      });
+      out.className = "out " + (data.label === "positive" ? "good" : "bad");
+      out.textContent = data.label + " (" + (data.confidence * 100).toFixed(1) + "% confidence)";
+    });
+  });
+</script>
+</body>
+</html>
