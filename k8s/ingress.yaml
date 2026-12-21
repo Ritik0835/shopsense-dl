@@ -31,3 +31,10 @@ spec:
                 name: sentiment
                 port:
                   number: 80
+          - path: /clip(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: clip
+                port:
+                  number: 80
