@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shopsense
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /cnn(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: cnn
+                port:
+                  number: 80
+          - path: /forecast(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: forecast
+                port:
+                  number: 80
+          - path: /sentiment(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: sentiment
+                port:
+                  number: 80
