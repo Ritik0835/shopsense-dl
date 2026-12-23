@@ -73,7 +73,7 @@
     <textarea id="extra" style="min-height: 60px" placeholder="plastic chair, sandal, airplane"></textarea>
     <button id="recRun">Recognize</button>
     <div class="out" id="recOut"></div>
-    <span class="tag">CLIP can only choose among the CNN's guesses and your extra labels. If the right answer is in neither list, add it as an extra label.</span>
+    <span class="tag">CLIP chooses among the CNN's guesses, a built-in list of common shop items, and your extra labels. If the right answer is in none of them, add it as an extra label.</span>
   </section>
 
   <section class="card">
@@ -190,7 +190,12 @@
 
       const guesses = cnn.results.map((r) => r.label.replace(/,/g, " "));
       const extra = $("extra").value.split(",").map((s) => s.trim()).filter(Boolean);
-      const labels = Array.from(new Set(guesses.concat(extra)));
+      // common shop items, so CLIP is never limited to the CNN's guesses alone
+      const RETAIL = ["shirt", "t-shirt", "dress", "jacket", "coat", "sweater", "hoodie",
+        "jeans", "trousers", "skirt", "sneaker", "sandal", "boot", "high heel", "handbag",
+        "backpack", "hat", "watch", "sunglasses", "chair", "sofa", "table", "lamp",
+        "laptop", "phone", "headphones", "bottle", "cup", "book", "plant"];
+      const labels = Array.from(new Set(guesses.concat(extra, RETAIL)));
 
       const f2 = new FormData();
       f2.append("file", blob, "image.jpg");
