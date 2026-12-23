@@ -1,4 +1,5 @@
 import io
+import json
 from pathlib import Path
 
 import torch
@@ -20,12 +21,24 @@ DEFAULT_LABELS = [
     "dog", "cat", "bird", "horse", "person",
 ]
 
+# ---- Indian car catalog (catalog.json) ----
+CATALOG = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
+CAR_PROMPTS = [f"a photo of a {c.get('prompt', c['label'])}" for c in CATALOG]
+# things that are not cars, so an unrelated photo is not forced onto a catalog car
+NOT_CAR = [
+    "a photo of a truck", "a photo of a motorcycle", "a photo of a bus",
+    "a photo of a bicycle", "a photo of a person", "a photo of an animal",
+    "a photo of a building", "a photo of a road", "a photo of food",
+    "a photo of a room", "a photo of a phone", "a photo of clothes",
+]
+TEXT_INPUTS = processor.tokenizer(CAR_PROMPTS + NOT_CAR, padding=True, return_tensors="pt")
+
 app = FastAPI(title="ShopSense CLIP service")
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "clip"}
+    return {"status": "ok", "service": "clip", "catalog_size": len(CATALOG)}
 
 
 @app.post("/classify")
@@ -50,3 +63,39 @@ async def classify(file: UploadFile = File(...), labels: str = Form("")):
         {"label": names[i], "confidence": round(float(p), 4)}
         for p, i in zip(top.values, top.indices)
     ]}
+
+
+@app.post("/cars")
+async def cars(file: UploadFile = File(...)):
+    n = len(CATALOG)
+    if n == 0:
+        raise HTTPException(status_code=503, detail="The car catalog is empty")
+    try:
+        img = Image.open(io.BytesIO(await file.read())).convert("RGB")
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read the image file")
+
+    pixel_values = processor.image_processor(img, return_tensors="pt")["pixel_values"]
+    with torch.no_grad():
+        logits = model(
+            input_ids=TEXT_INPUTS["input_ids"],
+            attention_mask=TEXT_INPUTS["attention_mask"],
+            pixel_values=pixel_values,
+        ).logits_per_image[0]
+
+    # if a non-car prompt wins, this photo is probably not a car at all
+    if int(logits.softmax(dim=0).argmax()) >= n:
+        return {"matches": [], "catalog_size": n,
+                "message": "This does not look like a car from the catalog."}
+
+    car_probs = logits[:n].softmax(dim=0)
+    top = car_probs.topk(min(3, n))
+    matches = [
+        {"confidence": round(float(p), 4), "car": CATALOG[int(i)]}
+        for p, i in zip(top.values, top.indices)
+    ]
+    uncertain = False
+    if n > 1:
+        margin = matches[0]["confidence"] - matches[1]["confidence"]
+        uncertain = matches[0]["confidence"] < 0.5 or margin < 0.15
+    return {"matches": matches, "uncertain": uncertain, "catalog_size": n}

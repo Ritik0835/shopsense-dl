@@ -1,0 +1,35 @@
+[
+  {
+    "id": "maruti-swift-4th-gen",
+    "label": "Maruti Suzuki Swift hatchback (2024 onwards)",
+    "prompt": "Maruti Suzuki Swift hatchback",
+    "make": "Maruti Suzuki",
+    "model": "Swift",
+    "generation": "4th generation",
+    "years": "2024-present",
+    "body": "hatchback",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 584000,
+      "max_inr": 889000,
+      "checked_on": "2026-12-23",
+      "note": "CarDekho listing, stated as of October 2026. Other sites list the top variant at about 8.74 lakh. Prices differ by source and date."
+    },
+    "variants": [
+      {
+        "name": "LXi (manual)",
+        "engine": "1.2 L petrol, 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "81.58 hp @ 5700 rpm",
+        "torque": "111.7 Nm @ 4300 rpm",
+        "gearbox": "5-speed manual",
+        "price_inr": 584000
+      }
+    ],
+    "verified": false,
+    "source": "Specs: autocarindia.com Swift 1.2 Petrol LXI page. Price: cardekho.com Swift page. Third-party sites, not yet checked against marutisuzuki.com."
+  }
+]
