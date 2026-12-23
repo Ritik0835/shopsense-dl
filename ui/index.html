@@ -54,6 +54,12 @@
   .bad { color: var(--bad); }
   .preview { max-width: 160px; border-radius: 8px; border: 1px solid var(--border); }
   footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 10px 20px 30px; }
+  .carcard { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .carcard h3 { margin: 0; font-size: 1rem; }
+  .price { font-weight: 600; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
+  th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -74,6 +80,18 @@
     <button id="recRun">Recognize</button>
     <div class="out" id="recOut"></div>
     <span class="tag">CLIP chooses among the CNN's guesses, a built-in list of common shop items, and your extra labels. If the right answer is in none of them, add it as an extra label.</span>
+  </section>
+
+  <section class="card wide">
+    <h2>Car Finder (India)</h2>
+    <span class="tag">CLIP matches your photo against a catalog of cars sold in India</span>
+    <label for="carFile">Upload a car photo</label>
+    <input type="file" id="carFile" accept="image/*">
+    <img id="carPreview" class="preview" alt="Preview of the uploaded car photo" hidden>
+    <button id="carRun">Find this car</button>
+    <div class="out" id="carOut"></div>
+    <div id="carCards"></div>
+    <span class="tag">Only cars in the catalog can be found, and match percentages are relative to the catalog. Specs and prices come from the catalog, may be out of date and differ by city. Check the manufacturer's website before you decide anything.</span>
   </section>
 
   <section class="card">
@@ -207,6 +225,86 @@
       out.textContent =
         "CNN (ResNet18) guesses:\n" + cnn.results.map(fmt).join("\n") +
         "\n\nCLIP verdict:\n" + clip.results.map(fmt).join("\n");
+    });
+  });
+
+  // ---- Car Finder ----
+  let carPhoto = null;
+  loadPreview($("carFile"), $("carPreview"), (img) => { carPhoto = img; });
+
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined && text !== null) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function inr(n) {
+    return "\u20B9" + Number((n / 100000).toFixed(2)) + " lakh";
+  }
+
+  function carCard(match, rank) {
+    const car = match.car;
+    const card = el("div", null, "carcard");
+    card.appendChild(el("h3", "#" + rank + " " + car.make + " " + car.model +
+      " (" + (match.confidence * 100).toFixed(1) + "% match)"));
+    card.appendChild(el("div", car.generation + ", " + car.years + ", " + car.body, "tag"));
+
+    const p = car.current_price;
+    if (p && p.min_inr > 0) {
+      card.appendChild(el("div", p.type + " price (" + p.city + "): " +
+        inr(p.min_inr) + " to " + inr(p.max_inr) + ", checked " + p.checked_on, "price"));
+    }
+    if (car.launch && car.launch.starting_price_inr > 0) {
+      card.appendChild(el("div", "Launched " + car.launch.year + " from " +
+        inr(car.launch.starting_price_inr) + " (" + car.launch.note + ")", "tag"));
+    }
+    if (car.variants && car.variants.length) {
+      const wrap = el("div", null, "tablewrap");
+      const t = el("table");
+      const head = el("tr");
+      ["Variant", "Engine", "cc", "Power", "Torque", "Gearbox", "Price"].forEach((h) => head.appendChild(el("th", h)));
+      t.appendChild(head);
+      car.variants.forEach((v) => {
+        const r = el("tr");
+        [v.name, v.engine, v.cc, v.power, v.torque, v.gearbox,
+          v.price_inr > 0 ? inr(v.price_inr) : "-"].forEach((x) => r.appendChild(el("td", String(x))));
+        t.appendChild(r);
+      });
+      wrap.appendChild(t);
+      card.appendChild(wrap);
+    }
+    if (!car.verified) {
+      card.appendChild(el("div", "Unverified data: check the manufacturer's website.", "bad"));
+    }
+    if (p && p.note) card.appendChild(el("div", "Price note: " + p.note, "tag"));
+    card.appendChild(el("div", "Source: " + car.source, "tag"));
+    return card;
+  }
+
+  $("carRun").addEventListener("click", () => {
+    const out = $("carOut");
+    const cards = $("carCards");
+    cards.textContent = "";
+    if (!carPhoto) {
+      out.className = "out err";
+      out.textContent = "Choose a car photo first";
+      return;
+    }
+    run($("carRun"), out, async () => {
+      const blob = await shrink(carPhoto, 512);
+      const form = new FormData();
+      form.append("file", blob, "car.jpg");
+      const data = await call("/clip/cars", { method: "POST", body: form });
+      if (!data.matches.length) {
+        out.className = "out bad";
+        out.textContent = data.message;
+        return;
+      }
+      out.className = data.uncertain ? "out bad" : "out good";
+      out.textContent = (data.uncertain ? "Not sure. Closest matches" : "Best matches") +
+        " in the catalog (" + data.catalog_size + " cars):";
+      data.matches.forEach((m, i) => cards.appendChild(carCard(m, i + 1)));
     });
   });
 
