@@ -38,3 +38,10 @@ spec:
                 name: clip
                 port:
                   number: 80
+          - path: /resnet(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: resnet
+                port:
+                  number: 80
