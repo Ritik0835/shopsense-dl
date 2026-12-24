@@ -261,5 +261,321 @@
     ],
     "verified": false,
     "source": "Autocar India Creta pages (engine outputs, base price) and CarDekho Creta pages (price list, 1493 cc diesel). Generation and years are from my own knowledge, not from these pages. Third-party sites; check Hyundai India's website."
+  },
+  {
+    "id": "mahindra-thar-roxx",
+    "label": "Mahindra Thar Roxx 5-door SUV",
+    "prompt": "Mahindra Thar Roxx 5-door SUV",
+    "make": "Mahindra",
+    "model": "Thar Roxx",
+    "generation": "5-door Thar (Roxx)",
+    "years": "2024-present",
+    "body": "SUV (5-door)",
+    "launch": {
+      "year": 2024,
+      "starting_price_inr": 1299000,
+      "note": "introductory ex-showroom price at launch, per Spinny launch article"
+    },
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1252000,
+      "max_inr": 2352000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho (December 2026) and Autocar India both list 12.52 to 23.52 lakh. Older pages show lower prices from before price changes. Star Edition variants also exist."
+    },
+    "variants": [
+      {
+        "name": "MX1 2.0 petrol MT (base)",
+        "engine": "2.0 L turbo-petrol (mStallion)",
+        "fuel": "petrol",
+        "cc": 1997,
+        "power": "up to 162 PS",
+        "torque": "not confirmed",
+        "gearbox": "6-speed manual (automatic on other variants)",
+        "price_inr": 1252000
+      },
+      {
+        "name": "2.2 diesel RWD",
+        "engine": "2.2 L diesel (mHawk)",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "150 bhp",
+        "torque": "330 Nm",
+        "gearbox": "6-speed manual or 6-speed automatic",
+        "price_inr": null
+      },
+      {
+        "name": "AX7L 2.2 diesel AT 4x4 (top)",
+        "engine": "2.2 L diesel (mHawk)",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "128.6 kW (about 175 PS)",
+        "torque": "370 Nm",
+        "gearbox": "automatic",
+        "price_inr": 2352000
+      }
+    ],
+    "verified": false,
+    "source": "Prices: Autocar India Thar Roxx page and CarDekho. Diesel outputs: Mahindra press release of 25 Sep 2024 (4x4 automatic 128.6 kW, 370 Nm) and Carwale (RWD 150 bhp, 330 Nm). Petrol power: Spinny. Diesel size 2184 cc per CarDekho (Autocar lists 2198 cc). Check auto.mahindra.com."
+  },
+  {
+    "id": "mahindra-scorpio-classic",
+    "label": "Mahindra Scorpio Classic SUV",
+    "prompt": "Mahindra Scorpio Classic SUV",
+    "make": "Mahindra",
+    "model": "Scorpio Classic",
+    "generation": "Scorpio Classic (original-style Scorpio, sold next to the Scorpio N)",
+    "years": "2022-present",
+    "body": "SUV (5-door, 7 or 9 seats)",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1343000,
+      "max_inr": 1748000,
+      "checked_on": "2026-12-24",
+      "note": "ZigWheels, CarDekho and Autocar India FAQ list 13.43 to 17.48 lakh. An Autocar header from September 2026 shows 13.37 to 17.40 lakh. Prices have risen several times. Not the Scorpio N."
+    },
+    "variants": [
+      {
+        "name": "S 7-seater (base)",
+        "engine": "2.2 L turbo-diesel (mHawk), 4 cylinders",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "132 PS (130 bhp)",
+        "torque": "300 Nm",
+        "gearbox": "6-speed manual, rear-wheel drive",
+        "price_inr": 1343000
+      },
+      {
+        "name": "S11 (top)",
+        "engine": "2.2 L turbo-diesel (mHawk), 4 cylinders",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "132 PS (130 bhp)",
+        "torque": "300 Nm",
+        "gearbox": "6-speed manual, rear-wheel drive",
+        "price_inr": 1748000
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Scorpio Classic pages, CarDekho and ZigWheels (launch month August 2022 per ZigWheels). Third-party sites; check auto.mahindra.com."
+  },
+  {
+    "id": "maruti-brezza-2026",
+    "label": "Maruti Suzuki Brezza compact SUV (2026 facelift)",
+    "prompt": "Maruti Suzuki Brezza compact SUV",
+    "make": "Maruti Suzuki",
+    "model": "Brezza",
+    "generation": "Second generation, facelifted in July 2026",
+    "years": "2022-present",
+    "body": "compact SUV",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "India (per Autocar India)",
+      "min_inr": 740000,
+      "max_inr": 1355000,
+      "checked_on": "2026-12-24",
+      "note": "Autocar India lists 7.40 to 13.55 lakh. The 7.40 lakh turbo price was introductory at the July 2026 facelift launch. Smartprix lists the top at 13.71 lakh."
+    },
+    "variants": [
+      {
+        "name": "LXi Turbo (manual, base)",
+        "engine": "1.0 L turbo-petrol (Boosterjet), 3 cylinders",
+        "fuel": "petrol",
+        "cc": 998,
+        "power": "110 PS",
+        "torque": "170 Nm",
+        "gearbox": "6-speed manual",
+        "price_inr": 740000
+      },
+      {
+        "name": "1.5 petrol (manual)",
+        "engine": "1.5 L petrol (K15C, smart hybrid)",
+        "fuel": "petrol",
+        "cc": 1462,
+        "power": "103 PS",
+        "torque": "139 Nm",
+        "gearbox": "6-speed manual",
+        "price_inr": null
+      },
+      {
+        "name": "ZXi Plus AT (top)",
+        "engine": "1.5 L petrol (K15C, smart hybrid)",
+        "fuel": "petrol",
+        "cc": 1462,
+        "power": "103 PS",
+        "torque": "139 Nm",
+        "gearbox": "6-speed automatic",
+        "price_inr": 1355000
+      },
+      {
+        "name": "VXi CNG (manual)",
+        "engine": "1.5 L petrol-CNG",
+        "fuel": "CNG",
+        "cc": 1462,
+        "power": "about 88 PS",
+        "torque": "121.5 Nm",
+        "gearbox": "6-speed manual",
+        "price_inr": 999000
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Brezza pages (outputs, prices), CarDekho facelift article (CNG 87.8 PS), Business Today (July 2026 turbo launch). The 2022 start year comes from CarDekho's '2022-2026' model label. Check marutisuzuki.com."
+  },
+  {
+    "id": "tata-punch-2026",
+    "label": "Tata Punch micro SUV (2026 facelift)",
+    "prompt": "Tata Punch micro SUV",
+    "make": "Tata",
+    "model": "Punch",
+    "generation": "Facelift of January 2026",
+    "years": "2021-present",
+    "body": "micro SUV",
+    "launch": {
+      "year": 2021,
+      "starting_price_inr": 549000,
+      "note": "ex-showroom at launch in October 2021, per Autocar India timeline"
+    },
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 580000,
+      "max_inr": 1084000,
+      "checked_on": "2026-12-24",
+      "note": "Autocar India (October 2026 update) lists 5.80 to 10.84 lakh. CarDekho lists 5.75 to 10.77 lakh as of November 2026. Electric Punch is not included."
+    },
+    "variants": [
+      {
+        "name": "Smart petrol MT (base)",
+        "engine": "1.2 L petrol, 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1199,
+        "power": "88 PS",
+        "torque": "115 Nm",
+        "gearbox": "5-speed manual (5-speed AMT on other variants)",
+        "price_inr": 580000
+      },
+      {
+        "name": "CNG (cheapest variant)",
+        "engine": "1.2 L petrol-CNG",
+        "fuel": "CNG",
+        "cc": 1199,
+        "power": "73 PS",
+        "torque": "103 Nm",
+        "gearbox": "5-speed manual or AMT",
+        "price_inr": 690000
+      },
+      {
+        "name": "1.2 turbo-petrol",
+        "engine": "1.2 L turbo-petrol",
+        "fuel": "petrol",
+        "cc": 1199,
+        "power": "120 PS",
+        "torque": "170 Nm",
+        "gearbox": "6-speed manual",
+        "price_inr": null
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Punch pages, CarDekho 2026 Punch engine article, CarDekho (CNG from 6.90 lakh). Check the cheapest CNG variant name on Tata Motors' website. Third-party sites."
+  },
+  {
+    "id": "tata-harrier",
+    "label": "Tata Harrier SUV",
+    "prompt": "Tata Harrier SUV",
+    "make": "Tata",
+    "model": "Harrier",
+    "generation": "Facelift of October 2023, petrol engine added January 2026",
+    "years": "2019-present",
+    "body": "mid-size SUV",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1300000,
+      "max_inr": 2613000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho, stated as of December 2026. Autocar India lists the top variant at 26.11 lakh. Tata raised prices by about 0.5 percent from 1 December 2026. Stealth Edition and electric Harrier are separate."
+    },
+    "variants": [
+      {
+        "name": "Smart 1.5 Turbo-GDI MT (base)",
+        "engine": "1.5 L turbo-petrol (Hyperion GDI)",
+        "fuel": "petrol",
+        "cc": 1498,
+        "power": "170 hp",
+        "torque": "not confirmed (CarDekho lists 280 to 350 Nm across the range)",
+        "gearbox": "6-speed manual or automatic",
+        "price_inr": 1300000
+      },
+      {
+        "name": "2.0 diesel (manual or automatic)",
+        "engine": "2.0 L turbo-diesel (Kryotec)",
+        "fuel": "diesel",
+        "cc": 1956,
+        "power": "170 hp",
+        "torque": "350 Nm @ 1750 to 2500 rpm",
+        "gearbox": "6-speed manual or automatic",
+        "price_inr": null
+      },
+      {
+        "name": "Fearless Ultra Stealth 2.0 diesel AT (top)",
+        "engine": "2.0 L turbo-diesel (Kryotec)",
+        "fuel": "diesel",
+        "cc": 1956,
+        "power": "170 hp",
+        "torque": "350 Nm @ 1750 to 2500 rpm",
+        "gearbox": "6-speed automatic",
+        "price_inr": 2611000
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Harrier pages (170 hp, 350 Nm, prices, 'first launched in 2019', facelift October 2023), CarDekho (price range December 2026). Petrol torque was not found. Third-party sites; check Tata Motors' website."
+  },
+  {
+    "id": "toyota-innova-crysta",
+    "label": "Toyota Innova Crysta MPV (2026 update)",
+    "prompt": "Toyota Innova Crysta MPV",
+    "make": "Toyota",
+    "model": "Innova Crysta",
+    "generation": "Crysta, updated in 2026 (styling and features only)",
+    "years": "2016-present",
+    "body": "MPV (7 or 8 seats)",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1995000,
+      "max_inr": 2710000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho (December 2026) after a November 2026 price hike. Autocar India lists the ZX 7-seater at 26.96 lakh; CarDekho's top price is for the ZX in a special paint. Autocar reported in April 2026 that Toyota plans to replace the Crysta with a cheaper Innova Hycross."
+    },
+    "variants": [
+      {
+        "name": "2.4 diesel GX 7-seater (base)",
+        "engine": "2.4 L turbo-diesel, 4 cylinders",
+        "fuel": "diesel",
+        "cc": 2393,
+        "power": "150 PS (about 148 bhp)",
+        "torque": "343 Nm",
+        "gearbox": "5-speed manual, rear-wheel drive",
+        "price_inr": 1995000
+      },
+      {
+        "name": "2.4 diesel ZX 7-seater (top)",
+        "engine": "2.4 L turbo-diesel, 4 cylinders",
+        "fuel": "diesel",
+        "cc": 2393,
+        "power": "150 PS (about 148 bhp)",
+        "torque": "343 Nm",
+        "gearbox": "5-speed manual, rear-wheel drive",
+        "price_inr": 2696000
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Innova Crysta pages, CarDekho (price update, 150 PS and 343 Nm), Cars24 and ETV Bharat launch articles (148 bhp). Launch year 2016 per Autocar ('Since its launch in May 2016'). Third-party sites; check toyotabharat.com."
   }
 ]
