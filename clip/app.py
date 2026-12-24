@@ -96,6 +96,10 @@ async def cars(file: UploadFile = File(...)):
     ]
     uncertain = False
     if n > 1:
+        # with hundreds of look-alike cars the probabilities are naturally lower and closer,
+        # so the "not sure" thresholds shrink as the catalog grows
+        min_conf = max(0.15, min(0.5, 5.0 / n))
+        min_margin = max(0.03, min(0.15, 2.0 / n))
         margin = matches[0]["confidence"] - matches[1]["confidence"]
-        uncertain = matches[0]["confidence"] < 0.5 or margin < 0.15
+        uncertain = matches[0]["confidence"] < min_conf or margin < min_margin
     return {"matches": matches, "uncertain": uncertain, "catalog_size": n}

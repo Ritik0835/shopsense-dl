@@ -248,7 +248,7 @@
     const card = el("div", null, "carcard");
     card.appendChild(el("h3", "#" + rank + " " + car.make + " " + car.model +
       " (" + (match.confidence * 100).toFixed(1) + "% match)"));
-    card.appendChild(el("div", car.generation + ", " + car.years + ", " + car.body, "tag"));
+    card.appendChild(el("div", [car.generation, car.years, car.body].filter(Boolean).join(", "), "tag"));
 
     const p = car.current_price;
     if (p && p.min_inr > 0) {
@@ -274,7 +274,9 @@
       wrap.appendChild(t);
       card.appendChild(wrap);
     }
-    if (!car.verified) {
+    if (!car.variants || !car.variants.length) {
+      card.appendChild(el("div", "Specs and prices for this car are not in the catalog yet.", "tag"));
+    } else if (!car.verified) {
       card.appendChild(el("div", "Unverified data: check the manufacturer's website.", "bad"));
     }
     if (p && p.note) card.appendChild(el("div", "Price note: " + p.note, "tag"));
