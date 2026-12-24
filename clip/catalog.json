@@ -612,19 +612,66 @@
   },
   {
     "id": "maruti-suzuki-wagon-r",
-    "status": "name_only",
-    "label": "Maruti Suzuki Wagon R hatchback",
-    "prompt": "Maruti Suzuki Wagon R hatchback",
+    "label": "Maruti Suzuki Wagon R tall-boy hatchback",
+    "prompt": "Maruti Suzuki Wagon R tall-boy hatchback",
     "make": "Maruti Suzuki",
     "model": "Wagon R",
-    "generation": null,
-    "years": null,
+    "generation": "3rd generation (a facelift was spied testing in September 2026)",
+    "years": "2019-present",
     "body": "hatchback",
     "launch": null,
-    "current_price": null,
-    "variants": [],
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "India (per Autocar India)",
+      "min_inr": 499000,
+      "max_inr": 724000,
+      "checked_on": "2026-12-24",
+      "note": "Autocar India lists 4.99 to 7.24 lakh including the June 2026 flex-fuel model. CarWale (July 2026, Mumbai) lists 4.99 to 6.95 lakh without it. CNG costs about 95,000 rupees more than the matching petrol, per Autocar."
+    },
+    "variants": [
+      {
+        "name": "LXi 1.0 petrol MT (base)",
+        "engine": "1.0 L petrol, 3 cylinders",
+        "fuel": "petrol",
+        "cc": 998,
+        "power": "68 hp",
+        "torque": "90 Nm",
+        "gearbox": "5-speed manual (AMT on other trims)",
+        "price_inr": 499000
+      },
+      {
+        "name": "LXi CNG 1.0",
+        "engine": "1.0 L petrol-CNG",
+        "fuel": "CNG",
+        "cc": 998,
+        "power": "59 hp on CNG",
+        "torque": "78 Nm on CNG",
+        "gearbox": "5-speed manual",
+        "price_inr": null
+      },
+      {
+        "name": "ZXi+ 1.2 petrol (mid)",
+        "engine": "1.2 L petrol, 4 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "83 hp",
+        "torque": "113 Nm",
+        "gearbox": "5-speed manual (AMT also offered on ZXi trims)",
+        "price_inr": 644000
+      },
+      {
+        "name": "FFV ZXi+ 1.2 flex-fuel (top)",
+        "engine": "1.2 L flex-fuel petrol (E85)",
+        "fuel": "flex-fuel",
+        "cc": 1197,
+        "power": "about 90 bhp",
+        "torque": "113.7 Nm",
+        "gearbox": "5-speed manual",
+        "price_inr": 724000
+      }
+    ],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Autocar India Wagon R pages (outputs, prices), LatestLY (flex-fuel launch, 15 Jun 2026). '3rd generation' from Autocar's 2024 sales-milestone note; start year from my own knowledge. Check marutisuzuki.com."
   },
   {
     "id": "maruti-suzuki-celerio",
@@ -644,19 +691,46 @@
   },
   {
     "id": "maruti-suzuki-dzire",
-    "status": "name_only",
-    "label": "Maruti Suzuki Dzire sedan",
-    "prompt": "Maruti Suzuki Dzire sedan",
+    "label": "Maruti Suzuki Dzire compact sedan",
+    "prompt": "Maruti Suzuki Dzire compact sedan",
     "make": "Maruti Suzuki",
     "model": "Dzire",
-    "generation": null,
-    "years": null,
-    "body": "sedan",
+    "generation": "4th generation",
+    "years": "2024-present",
+    "body": "compact sedan",
     "launch": null,
-    "current_price": null,
-    "variants": [],
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 634000,
+      "max_inr": 964000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho (December 2026, New Delhi). Autocar India lists 6.34 to 9.44 lakh and CarWale (September 2026, Mumbai) 6.31 to 9.41 lakh. The CNG AMT was added in September 2026."
+    },
+    "variants": [
+      {
+        "name": "LXi petrol MT (base)",
+        "engine": "1.2 L petrol (Z12E), 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "83 PS (about 82 hp)",
+        "torque": "112 Nm",
+        "gearbox": "5-speed manual (5-speed AMT on other trims)",
+        "price_inr": 634000
+      },
+      {
+        "name": "VXi CNG AMT",
+        "engine": "1.2 L petrol-CNG (Z12E)",
+        "fuel": "CNG",
+        "cc": 1197,
+        "power": "70 PS",
+        "torque": "102 Nm",
+        "gearbox": "5-speed AMT",
+        "price_inr": 853000
+      }
+    ],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Autocar India Dzire pages (82 hp, 112 Nm, base price), CarDekho (83 PS, CNG 70 PS and 102 Nm, price range), Cars24 (CNG AMT launch at 8.53 lakh, 22 Sep 2026). '4th generation' from Autocar's comparison with the 'third-gen Dzire'. Start year from my own knowledge. Check marutisuzuki.com."
   },
   {
     "id": "maruti-suzuki-eeco",
@@ -676,51 +750,172 @@
   },
   {
     "id": "maruti-suzuki-ertiga",
-    "status": "name_only",
-    "label": "Maruti Suzuki Ertiga MPV",
-    "prompt": "Maruti Suzuki Ertiga MPV",
+    "label": "Maruti Suzuki Ertiga 7-seater MPV",
+    "prompt": "Maruti Suzuki Ertiga 7-seater MPV",
     "make": "Maruti Suzuki",
     "model": "Ertiga",
-    "generation": null,
-    "years": null,
-    "body": "MPV",
+    "generation": "Second generation (K15C smart hybrid engine)",
+    "years": "2018-present",
+    "body": "MPV (7 seats)",
     "launch": null,
-    "current_price": null,
-    "variants": [],
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 895000,
+      "max_inr": 1319000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho (New Delhi). CarWale (October 2026, Mumbai) lists 8.90 to 13.04 lakh, and Maruti's own undated price-list page shows 8.69 to 13.03 lakh, so numbers differ by source and date."
+    },
+    "variants": [
+      {
+        "name": "LXi petrol MT (base)",
+        "engine": "1.5 L petrol (K15C smart hybrid), 4 cylinders",
+        "fuel": "petrol",
+        "cc": 1462,
+        "power": "75.8 kW (about 102 bhp)",
+        "torque": "136.8 Nm",
+        "gearbox": "5-speed manual (6-speed automatic on higher trims)",
+        "price_inr": 895000
+      },
+      {
+        "name": "VXi/ZXi CNG MT",
+        "engine": "1.5 L petrol-CNG (K15C)",
+        "fuel": "CNG",
+        "cc": 1462,
+        "power": "87.83 hp @ 5500 rpm",
+        "torque": "121.5 Nm @ 4200 rpm",
+        "gearbox": "5-speed manual",
+        "price_inr": null
+      },
+      {
+        "name": "ZXi+ AT (top)",
+        "engine": "1.5 L petrol (K15C smart hybrid), 4 cylinders",
+        "fuel": "petrol",
+        "cc": 1462,
+        "power": "75.8 kW (about 102 bhp)",
+        "torque": "136.8 Nm",
+        "gearbox": "6-speed automatic",
+        "price_inr": 1319000
+      }
+    ],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Power: Maruti's Ertiga page (marutisuzuki.com/ertiga, 75.8 kW). Torque 136.8 Nm: 91wheels and CarWale (other sites say 136 or 139 Nm). CNG: Autocar India. Prices: CarDekho, CarWale, Maruti price list. CNG trims start around 10.4 to 10.7 lakh per different pages. Generation and start year from my own knowledge."
   },
   {
     "id": "maruti-suzuki-baleno",
-    "status": "name_only",
-    "label": "Maruti Suzuki Baleno hatchback",
-    "prompt": "Maruti Suzuki Baleno hatchback",
+    "label": "Maruti Suzuki Baleno premium hatchback (2026 facelift)",
+    "prompt": "Maruti Suzuki Baleno premium hatchback",
     "make": "Maruti Suzuki",
     "model": "Baleno",
-    "generation": null,
-    "years": null,
+    "generation": "Facelift of September 2026 (new 3-cylinder Z12E engine)",
+    "years": "2022-present",
     "body": "hatchback",
     "launch": null,
-    "current_price": null,
-    "variants": [],
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 599000,
+      "max_inr": 999000,
+      "checked_on": "2026-12-24",
+      "note": "Autocar India and CarDekho list 5.99 to 9.99 lakh (introductory at the September 2026 facelift launch). CNG AMT prices from 8.32 lakh are also introductory."
+    },
+    "variants": [
+      {
+        "name": "Sigma MT (base)",
+        "engine": "1.2 L petrol (Z12E), 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "83 hp (about 82 PS)",
+        "torque": "112 Nm",
+        "gearbox": "5-speed manual",
+        "price_inr": 599000
+      },
+      {
+        "name": "Delta CNG MT",
+        "engine": "1.2 L petrol-CNG (Z12E)",
+        "fuel": "CNG",
+        "cc": 1197,
+        "power": "70 hp",
+        "torque": "102 Nm",
+        "gearbox": "5-speed manual",
+        "price_inr": 792000
+      },
+      {
+        "name": "Delta CNG AMT",
+        "engine": "1.2 L petrol-CNG (Z12E)",
+        "fuel": "CNG",
+        "cc": 1197,
+        "power": "70 hp",
+        "torque": "102 Nm",
+        "gearbox": "5-speed AMT",
+        "price_inr": 832000
+      },
+      {
+        "name": "Alpha (O) AMT (top)",
+        "engine": "1.2 L petrol (Z12E), 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "83 hp (about 82 PS)",
+        "torque": "112 Nm",
+        "gearbox": "5-speed AMT",
+        "price_inr": 999000
+      }
+    ],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Autocar India (2026 Baleno price list, launch, variants explained), CarDekho Baleno pages. Start year from CarDekho's 'Old Maruti Baleno 2022-2026' label. The facelift replaced the old 4-cylinder K12N (90 hp). Check marutisuzuki.com."
   },
   {
     "id": "maruti-suzuki-fronx",
-    "status": "name_only",
-    "label": "Maruti Suzuki Fronx compact SUV",
-    "prompt": "Maruti Suzuki Fronx compact SUV",
+    "label": "Maruti Suzuki Fronx coupe-style compact SUV",
+    "prompt": "Maruti Suzuki Fronx coupe-style compact SUV",
     "make": "Maruti Suzuki",
     "model": "Fronx",
-    "generation": null,
-    "years": null,
+    "generation": "First generation (a facelift has been spied)",
+    "years": "2023-present",
     "body": "compact SUV",
     "launch": null,
-    "current_price": null,
-    "variants": [],
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "India (per Autocar India)",
+      "min_inr": 695000,
+      "max_inr": 1194000,
+      "checked_on": "2026-12-24",
+      "note": "Autocar India price table. CarDekho (November 2026, New Delhi) lists 6.90 to 12.03 lakh, so numbers differ by source and date."
+    },
+    "variants": [
+      {
+        "name": "Sigma 1.2 petrol MT (base)",
+        "engine": "1.2 L petrol (K-series DualJet), 4 cylinders",
+        "fuel": "petrol",
+        "cc": 1197,
+        "power": "89.73 PS",
+        "torque": "113 Nm",
+        "gearbox": "5-speed manual (5-speed AMT on other trims)",
+        "price_inr": 695000
+      },
+      {
+        "name": "Sigma CNG MT",
+        "engine": "1.2 L petrol-CNG (K-series)",
+        "fuel": "CNG",
+        "cc": 1197,
+        "power": "77.5 PS",
+        "torque": "98.5 Nm",
+        "gearbox": "5-speed manual",
+        "price_inr": 799000
+      },
+      {
+        "name": "Alpha 1.0 turbo AT (top)",
+        "engine": "1.0 L turbo-petrol (Boosterjet), 3 cylinders",
+        "fuel": "petrol",
+        "cc": 998,
+        "power": "100 PS (100.06 hp)",
+        "torque": "147.6 Nm",
+        "gearbox": "6-speed automatic (5-speed manual on other trims)",
+        "price_inr": 1194000
+      }
+    ],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Autocar India Fronx pages and variants article (prices), Maruti's stock-exchange filing (CNG 77.5 PS, 98.5 Nm; petrol 89.73 PS), CarDekho (turbo 100 PS). Start year and generation are from my own knowledge, not the pages. Check marutisuzuki.com."
   },
   {
     "id": "maruti-suzuki-ignis",
