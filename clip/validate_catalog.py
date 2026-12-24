@@ -11,6 +11,7 @@ PRICE_REQUIRED = ["type", "city", "min_inr", "max_inr", "checked_on"]
 VARIANT_REQUIRED = ["name", "engine", "cc", "power", "torque", "gearbox", "price_inr"]
 
 problems = []
+warnings = []
 seen = set()
 for c in cars:
     cid = c.get("id", "<no id>")
@@ -31,14 +32,27 @@ for c in cars:
     if not c.get("variants"):
         problems.append(f"{cid}: no variants")
     for v in c.get("variants", []):
+        vname = v.get("name", "?")
         for key in VARIANT_REQUIRED:
             if key not in v:
-                problems.append(f"{cid}: variant '{v.get('name', '?')}' missing '{key}'")
-        if v.get("cc", 0) <= 0 or v.get("price_inr", 0) <= 0:
-            problems.append(f"{cid}: variant '{v.get('name', '?')}' has cc or price of 0")
+                problems.append(f"{cid}: variant '{vname}' missing '{key}'")
+        if v.get("cc", 0) <= 0:
+            problems.append(f"{cid}: variant '{vname}' has cc of 0")
+        p = v.get("price_inr")
+        if p is not None and p <= 0:
+            problems.append(f"{cid}: variant '{vname}' has a price of 0 (use null if unknown)")
+        if p is None:
+            warnings.append(f"{cid}: variant '{vname}' has no price")
+        for key in ("power", "torque", "gearbox"):
+            if "not confirmed" in str(v.get(key, "")):
+                warnings.append(f"{cid}: variant '{vname}' {key} not confirmed")
 
 verified = sum(1 for c in cars if c.get("verified"))
 print(f"{len(cars)} cars, {verified} verified, {len(cars) - verified} unverified")
+if warnings:
+    print(f"{len(warnings)} gaps to fill:")
+    for w in warnings:
+        print(" -", w)
 if problems:
     print("PROBLEMS:")
     for p in problems:

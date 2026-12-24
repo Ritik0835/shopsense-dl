@@ -31,5 +31,235 @@
     ],
     "verified": false,
     "source": "Specs: autocarindia.com Swift 1.2 Petrol LXI page. Price: cardekho.com Swift page. Third-party sites, not yet checked against marutisuzuki.com."
+  },
+  {
+    "id": "mahindra-thar-3-door-og",
+    "label": "Mahindra Thar 3-door SUV (Thar OG, 2026 update)",
+    "prompt": "Mahindra Thar 3-door SUV",
+    "make": "Mahindra",
+    "model": "Thar (3-door)",
+    "generation": "3-door Thar from 2020, updated as 'Thar OG' in September 2026",
+    "years": "2020-present",
+    "body": "SUV (3-door)",
+    "launch": {
+      "year": 2020,
+      "starting_price_inr": 980000,
+      "note": "ex-showroom at launch of the new Thar in October 2020, per Autocar India timeline"
+    },
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1032000,
+      "max_inr": 1899000,
+      "checked_on": "2026-12-24",
+      "note": "Thar OG introductory prices, said to apply to deliveries up to 30 Nov 2026, so they may have changed since. Not the 5-door Thar Roxx."
+    },
+    "variants": [
+      {
+        "name": "AXT 1.5 diesel MT RWD",
+        "engine": "1.5 L diesel (D117 CRDe)",
+        "fuel": "diesel",
+        "cc": 1497,
+        "power": "about 119 hp (earlier Thar figure; Mahindra says output is unchanged)",
+        "torque": "not confirmed",
+        "gearbox": "manual",
+        "price_inr": 1032000
+      },
+      {
+        "name": "LXT 1.5 diesel MT RWD",
+        "engine": "1.5 L diesel (D117 CRDe)",
+        "fuel": "diesel",
+        "cc": 1497,
+        "power": "about 119 hp (earlier Thar figure; Mahindra says output is unchanged)",
+        "torque": "not confirmed",
+        "gearbox": "manual",
+        "price_inr": 1299000
+      },
+      {
+        "name": "LXT 2.2 diesel AT RWD",
+        "engine": "2.2 L diesel (D22 mHawk)",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "not confirmed (more than the earlier 132 hp)",
+        "torque": "not confirmed (more than the earlier 300 Nm)",
+        "gearbox": "automatic",
+        "price_inr": 1649000
+      },
+      {
+        "name": "ZXT 2.2 diesel AT 4WD (top)",
+        "engine": "2.2 L diesel (D22 mHawk)",
+        "fuel": "diesel",
+        "cc": 2184,
+        "power": "not confirmed (more than the earlier 132 hp)",
+        "torque": "not confirmed (more than the earlier 300 Nm)",
+        "gearbox": "automatic",
+        "price_inr": 1899000
+      },
+      {
+        "name": "2.0 turbo-petrol",
+        "engine": "2.0 L turbo-petrol (G20 TGDi mStallion)",
+        "fuel": "petrol",
+        "cc": 1997,
+        "power": "160 PS",
+        "torque": "330 Nm",
+        "gearbox": "not confirmed",
+        "price_inr": null
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India (Thar OG launch, 22 Sep 2026; price pages), CarDekho (Thar OG page, 10.32-18.99 lakh Delhi), Cars24 news (engine outputs, introductory price validity). Third-party sites; check mahindra.com. Power and torque of the 1.5 and 2.2 diesels were not found for the new model."
+  },
+  {
+    "id": "mahindra-scorpio-n",
+    "label": "Mahindra Scorpio N SUV",
+    "prompt": "Mahindra Scorpio N SUV",
+    "make": "Mahindra",
+    "model": "Scorpio N",
+    "generation": "Scorpio N",
+    "years": "2022-present",
+    "body": "SUV (5-door, 6 or 7 seats)",
+    "launch": {
+      "year": 2022,
+      "starting_price_inr": 1199000,
+      "note": "introductory ex-showroom price at launch, per Spinny launch article. Launch year is from my own knowledge."
+    },
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "not stated",
+      "min_inr": 1399000,
+      "max_inr": 2562000,
+      "checked_on": "2026-12-24",
+      "note": "Range from Mahindra's own Scorpio-N page (auto.mahindra.com). Autocar India lists 13.69 to 25.49 lakh, CarDekho 13.60 to 24.54 lakh in other snapshots. Not the Scorpio Classic."
+    },
+    "variants": [
+      {
+        "name": "2.0 petrol (manual or automatic)",
+        "engine": "2.0 L turbo-petrol (mStallion TGDi)",
+        "fuel": "petrol",
+        "cc": 1997,
+        "power": "149.14 kW (200 PS)",
+        "torque": "370 Nm (manual), 380 Nm (automatic)",
+        "gearbox": "6-speed manual or automatic",
+        "price_inr": null
+      },
+      {
+        "name": "2.2 diesel, higher output",
+        "engine": "2.2 L diesel (mHawk Gen II)",
+        "fuel": "diesel",
+        "cc": 2198,
+        "power": "128.6 kW (175 PS)",
+        "torque": "370 Nm (manual), 400 Nm (automatic)",
+        "gearbox": "6-speed manual or automatic",
+        "price_inr": null
+      }
+    ],
+    "verified": false,
+    "source": "Power and torque: Mahindra's Scorpio-N page (auto.mahindra.com/suv/scorpio-n/SCN.html). Diesel size 2198 cc per CarDekho (Autocar lists 2184 cc). Mahindra's page also lists a 97 kW, 300 Nm manual diesel output that is not included here. Check variant prices on the Mahindra site."
+  },
+  {
+    "id": "tata-nexon",
+    "label": "Tata Nexon compact SUV (petrol, diesel, CNG)",
+    "prompt": "Tata Nexon compact SUV",
+    "make": "Tata",
+    "model": "Nexon",
+    "generation": "Current facelift generation",
+    "years": "2023-present",
+    "body": "compact SUV",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 740000,
+      "max_inr": 1452000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho, stated as of December 2026. Autocar India (August 2026) lists CNG variants up to 14.59 lakh. Electric Nexon is not included."
+    },
+    "variants": [
+      {
+        "name": "Petrol Smart MT (base)",
+        "engine": "1.2 L turbo-petrol, 3 cylinders",
+        "fuel": "petrol",
+        "cc": 1199,
+        "power": "120 PS",
+        "torque": "170 Nm",
+        "gearbox": "manual (AMT and 7-speed DCT on other variants)",
+        "price_inr": 740000
+      },
+      {
+        "name": "1.5 diesel",
+        "engine": "1.5 L turbo-diesel, 4 cylinders",
+        "fuel": "diesel",
+        "cc": 1497,
+        "power": "115 PS",
+        "torque": "260 Nm",
+        "gearbox": "manual or AMT",
+        "price_inr": null
+      },
+      {
+        "name": "1.2 turbo-petrol CNG",
+        "engine": "1.2 L turbo-petrol with CNG",
+        "fuel": "CNG",
+        "cc": 1199,
+        "power": "100 PS",
+        "torque": "170 Nm",
+        "gearbox": "6-speed manual",
+        "price_inr": null
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Nexon pages and CarDekho Nexon pages (power and torque from CarDekho's Pure Plus PS article, which Autocar's figures match). Generation and years are from my own knowledge, not from these pages. Third-party sites; check Tata Motors' website."
+  },
+  {
+    "id": "hyundai-creta-2024",
+    "label": "Hyundai Creta SUV (2024 onwards)",
+    "prompt": "Hyundai Creta SUV",
+    "make": "Hyundai",
+    "model": "Creta",
+    "generation": "Facelift generation",
+    "years": "2024-present",
+    "body": "mid-size SUV",
+    "launch": null,
+    "current_price": {
+      "type": "ex-showroom",
+      "city": "Delhi",
+      "min_inr": 1091000,
+      "max_inr": 2046000,
+      "checked_on": "2026-12-24",
+      "note": "CarDekho specs page. Other snapshots list 10.79 to 20.05 lakh (Autocar India) and 10.91 to 20.14 lakh (Autocar India). Prices differ by source and date. Creta N Line and electric Creta are not included."
+    },
+    "variants": [
+      {
+        "name": "E petrol (manual)",
+        "engine": "1.5 L petrol (naturally aspirated)",
+        "fuel": "petrol",
+        "cc": 1497,
+        "power": "115 PS",
+        "torque": "144 Nm",
+        "gearbox": "6-speed manual (CVT on higher trims)",
+        "price_inr": 1091000
+      },
+      {
+        "name": "E diesel (manual)",
+        "engine": "1.5 L turbo-diesel",
+        "fuel": "diesel",
+        "cc": 1493,
+        "power": "116 PS",
+        "torque": "250 Nm",
+        "gearbox": "6-speed manual (6-speed automatic on higher trims)",
+        "price_inr": 1253000
+      },
+      {
+        "name": "King turbo DCT",
+        "engine": "1.5 L turbo-petrol",
+        "fuel": "petrol",
+        "cc": 1482,
+        "power": "160 PS",
+        "torque": "253 Nm",
+        "gearbox": "7-speed DCT",
+        "price_inr": 1991000
+      }
+    ],
+    "verified": false,
+    "source": "Autocar India Creta pages (engine outputs, base price) and CarDekho Creta pages (price list, 1493 cc diesel). Generation and years are from my own knowledge, not from these pages. Third-party sites; check Hyundai India's website."
   }
 ]
