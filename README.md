@@ -47,8 +47,23 @@ Every model type in the brief is used, each for a task it suits:
 
 ## Demo
 
-<!-- Add a screenshot: save it as docs/demo.png and uncomment the next line -->
-<!-- ![ShopSense demo page](docs/demo.png) -->
+**Car Finder (India)**
+
+![Car Finder](docs/car-finder.png)
+
+**Photo recognition: CNN + transformer**
+
+![Photo recognition](docs/recognition.png)
+
+**Sales forecast (LSTM)**
+
+![Sales forecast](docs/forecast.png)
+
+**Review sentiment**
+
+![Positive review](docs/review-positive.png)
+
+![Negative review](docs/review-negative.png)
 
 The demo page is served by the cluster itself at `http://localhost:8080/`:
 
