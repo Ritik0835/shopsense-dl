@@ -28,13 +28,14 @@ Four PyTorch deep learning models (CNN, transformers, RNN and LSTM) packaged as 
 
 ## Overview
 
-ShopSense imagines the AI "brain" of an online shop. It does three jobs:
+ShopSense imagines the AI "brain" of an online shop. It does four jobs:
 
 | Job | What it does | Model |
 |---|---|---|
 | Photo recognition | Identifies the object in a photo | ResNet18 (CNN) + CLIP (transformer) |
 | Sales forecasting | Predicts the next days of sales from the last 30 days | RNN and LSTM |
 | Review sentiment | Tells whether a review is positive or negative | DistilBERT (transformer) |
+| Car Finder (India) | Matches a car photo to a catalog of cars sold in India and shows engine specs and prices | CLIP (transformer) + a JSON catalog |
 
 The project was built to cover the full path of a deep learning system: training models in PyTorch, serving each one as its own API, packaging them in Docker images, and running them on Kubernetes with health checks, resource limits and a single entry point.
 
@@ -54,6 +55,7 @@ The demo page is served by the cluster itself at `http://localhost:8080/`:
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
 - **Sales forecast:** paste 30 daily sales values (or click "Fill example data"), choose RNN or LSTM, and get a 1 to 7 day forecast.
 - **Review sentiment:** type a review and get positive or negative with a confidence score.
+- **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
 ## Architecture
 
@@ -62,7 +64,7 @@ flowchart LR
     B[Browser] --> I[NGINX Ingress<br/>localhost:8080]
     I -->|/| UI[ui<br/>static demo page]
     I -->|/resnet| R[resnet<br/>ResNet18 CNN]
-    I -->|/clip| C[clip<br/>CLIP ViT-B/32]
+    I -->|/clip| C[clip<br/>CLIP ViT-B/32<br/>+ car catalog]
     I -->|/forecast| F[forecast<br/>RNN + LSTM]
     I -->|/sentiment| S[sentiment<br/>DistilBERT]
 ```
@@ -132,6 +134,31 @@ ResNet18 with torchvision's ImageNet weights (`IMAGENET1K_V1`), used as-is for 1
 
 `openai/clip-vit-base-patch32`, used for zero-shot image classification: each candidate label is turned into the prompt "a photo of a {label}", and the image is scored against all prompts. Up to 50 labels per request.
 
+### 6. Car Finder (CLIP + catalog)
+
+The Car Finder answers "which car is this, and what are its specs?" for cars sold in India. It is two separate problems:
+
+1. **Recognition:** CLIP scores the photo against a text label for every car in the catalog (for example "Maruti Suzuki Swift hatchback") and against a few non-car prompts (truck, person, building and so on). If a non-car prompt wins, the service says the photo does not look like a catalog car. Otherwise it returns the top 3 cars, with a "not sure" flag when the match is weak or too close.
+2. **Specs:** no image model knows horsepower or price. They come from `clip/catalog.json`, a file of cars, each with generation, years, engine variants (cc, power, torque, gearbox), an ex-showroom price range, the source and the date it was checked.
+
+| Catalog status | Count |
+|---|---|
+| Cars with specs, prices and sources | 16 |
+| Cars added by name only (recognized, specs not added yet) | 147 |
+| Entries verified against the manufacturer's website | 0 |
+
+Every entry is marked `"verified": false` until it has been compared with the manufacturer's India website, and the page shows an "Unverified data" warning on those. Price and spec numbers differ between websites and change often (price hikes, new variants, facelifts), so every entry keeps its source and the date it was checked. Prices are ex-showroom and vary by city.
+
+To add a car, copy an existing entry in `clip/catalog.json`, fill in the fields from the manufacturer's page, and run:
+
+```bash
+python clip/validate_catalog.py clip/catalog.json
+```
+
+The validator checks that every entry has the required fields and flags missing or zero values. Cars added by name only use `"status": "name_only"` and need only a few fields.
+
+How reliable is it? With one car in the catalog the match percentage is meaningless, and with hundreds of look-alike cars it is lower and closer between candidates, so the "not sure" thresholds shrink as the catalog grows. Cars of the same size and brand (for example Swift, Baleno and Dzire) and facelifts of one generation are the usual mistakes. Treat the top 3 list as a shortlist, not a final answer.
+
 ## Tech stack
 
 | Area | Tools |
@@ -150,7 +177,7 @@ shopsense-dl/
 ├── base/          Shared Docker base image (Python + CPU PyTorch + FastAPI)
 ├── cnn/           Fashion-MNIST CNN: training code and original service (not in the live demo)
 ├── resnet/        Pretrained ResNet18 service (CNN used in the demo)
-├── clip/          CLIP zero-shot image service
+├── clip/          CLIP service: zero-shot labels and the Indian Car Finder (catalog.json, validate_catalog.py)
 ├── forecast/      RNN and LSTM: data, training, evaluation, service
 ├── sentiment/     DistilBERT fine-tuning and service
 ├── ui/            Demo page and its Dockerfile
@@ -171,6 +198,7 @@ All requests go through the ingress at `http://localhost:8080`. Every service al
 |---|---|---|---|
 | resnet | `POST /resnet/predict` | image file (`file`) | top 5 ImageNet labels with confidences |
 | clip | `POST /clip/classify` | image file (`file`), optional `labels` (comma separated, 2 to 50) | top matches among the labels |
+| clip | `POST /clip/cars` | image file (`file`) | top 3 catalog cars with specs and prices, a `uncertain` flag, or a message if the photo is not a catalog car |
 | forecast | `POST /forecast/forecast` | JSON: `history` (30 numbers), `model` (`rnn` or `lstm`), `days` (1 to 14) | list of forecast values |
 | sentiment | `POST /sentiment/sentiment` | JSON: `text` | `positive` or `negative` with confidence |
 
@@ -227,6 +255,7 @@ python forecast/train.py     # RNN and LSTM on the synthetic sales data (a minut
 python sentiment/train.py    # DistilBERT fine-tune (slowest step on CPU)
 python resnet/download.py    # pretrained ResNet18 weights (about 45 MB)
 python clip/download.py      # pretrained CLIP (about 600 MB)
+python clip/validate_catalog.py clip/catalog.json   # check the car catalog file
 ```
 
 ### 3. Build the Docker images
@@ -320,6 +349,8 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - **The Fashion-MNIST CNN only knows 10 classes** and cannot answer "none of these", so it forces every image into one of them. It was trained on tiny, clean, grayscale dataset images and performs poorly on real photos. This is why the demo uses pretrained models for recognition.
 - **ResNet18 has a fixed 1,000-class vocabulary** and no exact label for many everyday items (for example "plastic chair"). Its top-5 list is a guide, not a guarantee.
 - **CLIP only chooses among the labels it is given**, and similar categories (for example sandal and flip-flop) can be confused. Treat low confidence as a guess.
+- **The car catalog is small and unverified.** Only 16 cars have specs and prices, 147 have a name only, and none has been checked against a manufacturer's website yet. Specs and prices come from public third-party pages that disagree with each other, change often, and differ by city. Do not use them to make a purchase decision.
+- **Car matching is approximate.** CLIP was not trained to tell apart similar car models or generations, so look-alike cars and facelifts get confused. The names of the name-only cars come from my own knowledge, so some may no longer be on sale and recent launches may be missing.
 - **Single-node, local cluster.** There is no authentication, TLS, autoscaling or persistent storage, and the public link depends on a temporary tunnel.
 
 ## Design decisions and lessons learned
@@ -341,6 +372,9 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - Fine-tune the sentiment model on product reviews
 - CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
+- Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions
+- Precompute CLIP's text embeddings at startup so a large catalog stays fast
+- Train a small classifier on CLIP image features using labelled car photos, to tell similar models and generations apart better
 
 ## Author and license
 
@@ -355,3 +389,4 @@ Released under the MIT License. Add a `LICENSE` file to the repository root to m
 - [DistilBERT](https://huggingface.co/distilbert-base-uncased) by Hugging Face
 - [ResNet](https://pytorch.org/vision/stable/models/resnet.html) weights from torchvision, trained on ImageNet
 - [CLIP](https://huggingface.co/openai/clip-vit-base-patch32) by OpenAI
+- Car specifications and prices in the catalog were compiled from public third-party and manufacturer web pages. They are not official data and may be out of date.
