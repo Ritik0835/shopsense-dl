@@ -1,3 +1,4 @@
+import argparse
 import json
 
 import matplotlib
@@ -5,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
-from data import get_data
+from data import RETAIL, get_data
 from evaluation import HORIZONS, evaluate, rollout
 from model import SeqModel
 
@@ -33,7 +34,10 @@ def train_model(kind, loader):
 
 
 def main():
-    loader, Xte, yte, mean, std = get_data(window=WINDOW)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--csv", default=RETAIL, help="Daily date,sales file (GBP)")
+    args = parser.parse_args()
+    loader, Xte, yte, mean, std = get_data(window=WINDOW, path=args.csv)
     true = yte.numpy().ravel() * std + mean
     predictors = {
         "last": lambda x: x[:, -1, :],
@@ -41,7 +45,8 @@ def main():
     }
     for kind in ("rnn", "lstm"):
         model = train_model(kind, loader)
-        predictors[kind] = model.eval()
+        model.eval()
+        predictors[kind] = lambda x, m=model: m(x).clamp_min(-mean / std)
         torch.save(model.state_dict(), f"forecast/{kind}.pt")
 
     preds, results = {}, {}
@@ -60,14 +65,14 @@ def main():
     with open("forecast/meta.json", "w") as f:
         json.dump({"mean": mean, "std": std, "window": WINDOW}, f)
 
-    n = 100
+    n = len(true)
     plt.figure(figsize=(10, 4))
     plt.plot(true[:n], label="actual", color="black")
     plt.plot(preds["rnn"][:n], label="RNN")
     plt.plot(preds["lstm"][:n], label="LSTM")
-    plt.title("Next-day sales forecasts (first 100 test days)")
+    plt.title("Next-day gross sales forecasts (held-out days)")
     plt.xlabel("day")
-    plt.ylabel("sales")
+    plt.ylabel("Gross sales (£)")
     plt.legend()
     plt.tight_layout()
     plt.savefig("forecast/comparison.png", dpi=120)

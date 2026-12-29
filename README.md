@@ -102,23 +102,29 @@ This model is kept in the repository (`cnn/`) as the "CNN trained from scratch" 
 
 | | |
 |---|---|
-| Data | Synthetic daily sales, 1,095 days (trend + weekly pattern + yearly pattern + noise, fixed seed) |
+| Data | [UCI Online Retail](https://doi.org/10.24432/C5BW33), 373 calendar days of gross sales in GBP from one UK retailer |
 | Setup | 30-day input window, predict the next day, hidden size 64, Adam (learning rate 5e-3), 30 epochs |
-| Split | 80/20 chronological split, normalized with training statistics only (no leakage from the test period) |
+| Split | 298 training days through 24 September 2011 and 75 test days through 8 December 2011. Only training data determines normalization. |
 
-Each cell shows **MAE / RMSE** in sales units. Lower is better. Each column measures the error on that specific future day.
+Each cell shows **MAE / RMSE** in pounds, rounded to the nearest pound. Lower is better. Each column measures the error on that specific future day.
 
 | Method | Day 1 | Day 3 | Day 7 | Day 14 |
 |---|---:|---:|---:|---:|
-| Repeat the last value | 9.25 / 11.07 | 18.67 / 21.08 | 5.82 / 7.39 | **6.07 / 7.77** |
-| Repeat the last week | 5.79 / 7.36 | 5.81 / 7.38 | 5.82 / 7.39 | **6.07 / 7.77** |
-| RNN | 4.53 / 5.70 | 5.22 / 6.61 | 6.46 / 8.13 | 9.72 / 11.69 |
-| LSTM | **4.40 / 5.62** | **5.08 / 6.43** | **5.28 / 6.86** | 7.04 / 8.77 |
-| Test windows | 219 | 217 | 213 | 206 |
+| Repeat the last value | 23,524 / 30,217 | 30,500 / 37,090 | 12,314 / 17,421 | 12,682 / 18,337 |
+| Repeat the last week | 13,067 / 19,030 | 12,938 / 19,059 | 12,314 / 17,421 | 12,682 / 18,337 |
+| RNN | 17,264 / 22,518 | 17,851 / 24,025 | 18,511 / 25,037 | 21,259 / 28,065 |
+| LSTM | 14,416 / 18,727 | 14,256 / 19,262 | 12,167 / 17,012 | 13,821 / 19,254 |
+| Test windows | 75 | 73 | 69 | 62 |
 
-The LSTM reduced next-day MAE by 24% compared with repeating the last week. It also led on days 3 and 7. Both simple baselines beat it on day 14. They agree on days 7 and 14 because those days fall on the same weekday as the last observation.
+Repeating the previous week had the lowest MAE on days 1 and 3 and tied with the last value on day 14. The LSTM won on day 7 by £147 MAE (1.2%) and had the lowest RMSE on days 1 and 7. This single test period includes the run-up to Christmas, so the ranking may vary across seasons.
 
-For each starting date, the model sees the previous 30 observations and feeds its own predictions back into the window. We score only forecasts with an observed target in the test set. Run `python forecast/train.py` from the repository root to regenerate [the metrics](forecast/metrics.json) and chart. These results use the default synthetic series. An existing `data/sales.csv` overrides it.
+Each model starts with 30 observations and feeds its own predictions back into the window, flooring gross sales at zero. Only windows with an observed target are scored. The dashboard example uses 26 August through 24 September 2011 as input. The table and CSV include subsequent actuals for comparison. Custom histories show only predictions and the weekly baseline.
+
+**Data preparation.** [Daily totals](forecast/retail.csv) are adapted from Daqing Chen, *Online Retail* (2015), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We sum positive quantities times positive unit prices across all destinations, omit cancelled invoices and exclude the partial final day (9 December 2011). The 69 days without qualifying sales are recorded as zero. No customer identifiers are included.
+
+Run `python forecast/train.py` from the repository root to regenerate weights, [metrics](forecast/metrics.json) and the comparison chart. Rebuild the forecast and UI images together. Old synthetic weights are incompatible with the new normalization. To rebuild the daily CSV from UCI, install `openpyxl` and run `python forecast/prepare_retail.py`. The script caches the original workbook archive under ignored `data/`.
+
+For custom training, pass `--csv data/sales.csv` explicitly. Supply consecutive daily rows in ascending order with columns `date,sales` and nonnegative GBP totals. This overwrites local model artifacts and metrics. The dashboard example remains the UCI series.
 
 ![Forecast comparison](forecast/comparison.png)
 
@@ -246,7 +252,7 @@ curl -X POST localhost:8080/sentiment/sentiment \
 
 Each service also serves interactive API docs at `/docs` when run on its own.
 
-Multi-day forecasts feed each prediction back in as input, so errors accumulate; treat horizons beyond about 3 days as a rough trend.
+Forecast inputs and outputs are daily gross amounts in GBP. Compare longer forecasts against the weekly baseline.
 
 ## Getting started
 
@@ -275,7 +281,7 @@ Run these from the repository root. Weights are written next to each service and
 
 ```bash
 python cnn/train.py          # Fashion-MNIST CNN (a few minutes)
-python forecast/train.py     # RNN and LSTM on the synthetic sales data (a minute or two)
+python forecast/train.py     # RNN and LSTM on the included UK retail data
 python sentiment/train.py    # DistilBERT fine-tune (slowest step on CPU)
 python resnet/download.py    # pretrained ResNet18 weights (about 45 MB)
 python clip/download.py      # pretrained CLIP (about 600 MB)
@@ -367,7 +373,7 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 ## Limitations
 
-- **Sales data is synthetic.** The forecasting results show that the models learn trend and seasonality; they say nothing about real shop data. A real CSV can be placed at `data/sales.csv` (with a `sales` column) and used instead.
+- **Forecasting** covers one retailer and only about a year of observations. Zero-sales dates may reflect closures or missing records. Models do not see holidays or promotions.
 - **Sentiment** uses short English product review sentences. The test set covers phones and accessories. Neutral and mixed reviews still receive a binary prediction. Confidence scores have not been calibrated.
 - **The Fashion-MNIST CNN only knows 10 classes** and cannot answer "none of these", so it forces every image into one of them. It was trained on tiny, clean, grayscale dataset images and performs poorly on real photos. This is why the demo uses pretrained models for recognition.
 - **ResNet18 has a fixed 1,000-class vocabulary** and no exact label for many everyday items (for example "plastic chair"). Its top-5 list is a guide, not a guarantee.
@@ -391,7 +397,6 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - Horizontal Pod Autoscaler (HPA) and load testing
 - Experiment tracking with MLflow
 - Monitoring with Prometheus and Grafana
-- Replace the synthetic sales series with a real dataset and compare the models again
 - CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
 - Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions

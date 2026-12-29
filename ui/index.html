@@ -53,11 +53,11 @@
     <main class="shell">
       <section id="forecast">
         <h1>Sales forecast</h1>
-        <p>Explore future sales from the last 30 days of activity.</p>
+        <p>Forecast daily gross sales in pounds using 30 days of UK retail history.</p>
         <div class="layout">
           <article class="card">
             <div class="row">
-              <h2>Sales trend</h2>
+              <h2>Sales trend (£)</h2>
               <small id="source"></small>
             </div>
             <div id="stats"></div>
@@ -73,11 +73,11 @@
             <fieldset>
               <h2>Forecast settings</h2>
               <div class="row">
-                <label for="history">Daily sales</label
+                <label for="history">Daily sales (£)</label
                 ><button type="button" id="sample">Use example</button>
               </div>
               <textarea id="history" rows="4" aria-describedby="hint"></textarea>
-              <small id="hint">Enter 30 numbers, oldest first.</small>
+              <small id="hint">Enter 30 daily totals, oldest first. Omit thousands separators.</small>
               <label for="model">Model</label>
               <select id="model">
                 <option value="both">Compare LSTM &amp; RNN</option>
@@ -96,10 +96,11 @@
             <h2>Daily predictions</h2>
             <button id="export">Download CSV ↓</button>
           </div>
+          <small id="context"></small>
           <div class="tablewrap"><table id="numbers"></table></div>
           <small
-            >Models trained on synthetic sales. Each prediction feeds into the next, so longer forecasts
-            can drift.</small
+            >The weekly baseline repeats the last seven days. Each model feeds its predictions back into
+            the next day, so longer forecasts can drift.</small
           >
         </article>
       </section>

@@ -85,10 +85,16 @@ function connect(id, task) {
   };
 }
 
+// UCI Online Retail, 26 Aug–24 Sep 2011 (30 days ending 24 Sep).
 const sample = [
-  152.33, 150.6, 150.54, 142.91, 127.62, 130.36, 137.94, 154.54, 151.07, 146.8, 139.94, 137.74, 148.55,
-  143.76, 166.06, 163.46, 153.84, 144.21, 134.71, 138.32, 147.93, 155.18, 157.82, 161.17, 143.98, 134.75,
-  141.14, 157.28, 166.42, 165.61,
+  25626.44, 0.0, 10805.03, 0.0, 31866.31, 25380.17, 37370.15, 42322.02, 0.0, 17119.59, 37157.14,
+  28349.91, 34413.53, 27195.8, 30075.62, 0.0, 35511.67, 29738.33, 55117.05, 23592.98, 78218.95, 27724.22,
+  0.0, 15745.73, 49269.88, 109612.03, 48560.68, 59354.79, 40601.75, 0.0,
+];
+// Display only. These 14 held-out days are never sent to the model.
+const actual = [
+  31372.66, 29335.17, 36322.95, 43749.06, 46401.45, 44357.06, 0.0, 11634.53, 66376.82, 48810.65,
+  75593.63, 62891.19, 53790.7, 0.0,
 ];
 const colors = ["#00826a", "#6953cc", "#c85a13"];
 let lastRun;
@@ -102,8 +108,8 @@ connect("forecast", async () => {
     .value.split(/[\s,;]+/)
     .filter(Boolean)
     .map(Number);
-  if (history.length !== 30 || !history.every(Number.isFinite))
-    throw new Error("Enter exactly 30 valid numbers.");
+  if (history.length !== 30 || !history.every((v) => Number.isFinite(v) && v >= 0))
+    throw new Error("Enter exactly 30 nonnegative numbers.");
   const days = $("days").valueAsNumber;
   const models = $("model").value === "both" ? ["lstm", "rnn"] : [$("model").value];
   const series = [{ name: "History", values: history, color: colors[0] }];
@@ -126,11 +132,23 @@ connect("forecast", async () => {
     });
   });
   lastRun = series;
-  $("source").textContent = history.every((x, i) => x === sample[i]) ? "Example data" : "Custom data";
+  const replay = history.every((x, i) => x === sample[i]);
+  $("source").textContent = replay ? "UK retail · 2011" : "Custom data";
   draw(series);
-  const rows = [["Day", ...series.slice(1).map((s) => s.name)]];
-  for (let i = 0; i < days; i++)
-    rows.push([i + 1, ...series.slice(1).map((s) => s.values[i].toFixed(2))]);
+  const rows = [["Day", ...series.slice(1).map((s) => s.name + " (GBP)"), "Weekly baseline (GBP)"]];
+  if (replay) rows[0].push("Actual (GBP)");
+  for (let i = 0; i < days; i++) {
+    const row = [
+      i + 1,
+      ...series.slice(1).map((s) => s.values[i].toFixed(2)),
+      history[23 + (i % 7)].toFixed(2),
+    ];
+    if (replay) row.push(actual[i].toFixed(2));
+    rows.push(row);
+  }
+  $("context").textContent = replay
+    ? "Day 1 is 25 September 2011. Actual sales are shown only for comparison."
+    : "Your data is scored with a model trained on a single UK retailer.";
   $("numbers").replaceChildren(
     ...rows.map((row, i) => {
       const tr = el("tr");
@@ -192,10 +210,14 @@ function draw(series) {
       stroke: "#dde6e1",
       "stroke-dasharray": "3 4",
     });
-    add("text", { x: 36, y: y(value) + 4, "text-anchor": "end" }, Number(value.toPrecision(4)));
+    add(
+      "text",
+      { x: 36, y: y(value) + 4, "text-anchor": "end" },
+      value.toLocaleString("en-GB", { notation: "compact", maximumFractionDigits: 0 }),
+    );
   }
   for (const i of w < 520 ? [0, 14, 29] : [0, 4, 9, 14, 19, 24, 29]) {
-    add("text", { x: x(i), y: h - 8, "text-anchor": "middle" }, i === 29 ? "Today" : "D" + (i + 1));
+    add("text", { x: x(i), y: h - 8, "text-anchor": "middle" }, i === 29 ? "D30" : "D" + (i + 1));
   }
   if (count > 30 && x(count - 1) - x(29) > 40)
     add("text", { x: w - 8, y: h - 8, "text-anchor": "end" }, "+" + (count - 30) + "d");
@@ -228,7 +250,13 @@ function draw(series) {
     line.style.borderColor = color;
     label.prepend(line);
     $("legend").append(label);
-    const avg = el("div", (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2));
+    const avg = el(
+      "div",
+      "£" +
+        (values.reduce((a, b) => a + b, 0) / values.length).toLocaleString("en-GB", {
+          maximumFractionDigits: 0,
+        }),
+    );
     avg.style.color = color;
     avg.prepend(el("small", name + " avg"));
     $("stats").append(avg);

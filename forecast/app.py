@@ -37,12 +37,14 @@ def forecast(req: ForecastRequest):
     if len(req.history) != WINDOW:
         raise HTTPException(status_code=400,
                             detail=f"history must contain exactly {WINDOW} values")
+    if any(v < 0 for v in req.history):
+        raise HTTPException(400, "Gross sales must be nonnegative")
     seq = [(v - MEAN) / STD for v in req.history]
     preds = []
     with torch.no_grad():
         for _ in range(req.days):
             x = torch.tensor(seq[-WINDOW:], dtype=torch.float32).view(1, WINDOW, 1)
-            nxt = models[req.model](x).item()
+            nxt = models[req.model](x).clamp_min(-MEAN / STD).item()
             seq.append(nxt)
             preds.append(round(nxt * STD + MEAN, 2))
     return {"model": req.model, "forecast": preds}
