@@ -1,6 +1,6 @@
-# ShopSense: Deep Learning Microservices on Kubernetes
+# ShopSense · Retail ML dashboard
 
-Four PyTorch deep learning models (CNN, transformers, RNN and LSTM) packaged as FastAPI microservices, containerized with Docker and deployed on a local Kubernetes cluster behind one NGINX Ingress, with a small web page to try them all.
+Compare daily sales forecasts with actual revenue, analyze product reviews in a CSV, identify products and shortlist cars from a photo. The dashboard connects to four CPU-based FastAPI services. Run it locally with [Docker Compose](#getting-started) or use the [kind deployment](#optional-kubernetes-deployment).
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
@@ -49,9 +49,9 @@ Every model type in the brief is used, each for a task it suits:
 
 ![ShopSense forecast dashboard with both models](docs/dashboard/forecast.png)
 
-[Mobile layout](docs/dashboard/mobile.png) · [Earlier demo screenshots](docs/)
+[Watch the forecast and review walkthrough](docs/dashboard/walkthrough.mp4) · [Mobile layout](docs/dashboard/mobile.png) · [Batch sentiment](docs/dashboard/reviews.png)
 
-The demo page is served by the cluster itself at `http://localhost:8080/`:
+Open **http://127.0.0.1:8080/** after startup.
 
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
 - **Sales forecast:** start with the example or enter 30 daily sales values. Run either model or compare both over 1 to 14 days. Inspect the chart by hovering, touching or using the arrow keys. Download daily predictions as CSV.
@@ -59,6 +59,9 @@ The demo page is served by the cluster itself at `http://localhost:8080/`:
 - **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
 ## Architecture
+
+Compose serves the dashboard from NGINX and routes API requests over an internal network. Only the dashboard port is published to the host. Kubernetes uses the same images, with ingress routing as shown below.
+
 
 ```mermaid
 flowchart LR
@@ -224,6 +227,10 @@ shopsense-dl/
 ├── forecast/      RNN and LSTM: data, training, evaluation, service
 ├── sentiment/     DistilBERT fine-tuning and service
 ├── ui/            Demo page and its Dockerfile
+├── compose.yaml    Local services and health checks
+├── compose.nginx.conf   API routes for Compose
+├── scripts/       Live smoke checks
+├── tests/         Offline tests
 ├── k8s/           Kubernetes manifests
 │   ├── kind/      kind cluster config (maps host port 8080 to the ingress)
 │   └── archive/   Manifests for services not used in the live demo
@@ -235,7 +242,7 @@ Large files are not stored in git: trained weights (`*.pt`), the Hugging Face mo
 
 ## API reference
 
-All requests go through the ingress at `http://localhost:8080`. Every service also has `GET /health`.
+Both deployments route requests through NGINX at `http://127.0.0.1:8080`. Every service also has `GET /health`.
 
 | Service | Method and path | Input | Output |
 |---|---|---|---|
@@ -284,8 +291,8 @@ Forecast inputs and outputs are daily gross amounts in GBP. Compare longer forec
 
 ### Prerequisites
 
-- Linux, macOS or WSL2 with Python 3.12 or newer
-- Docker, [kind](https://kind.sigs.k8s.io/) and `kubectl`
+- Linux, macOS or WSL2 with Python 3.12
+- Docker with Compose v2.20 or later. Only the optional cluster needs [kind](https://kind.sigs.k8s.io/) and `kubectl`.
 - About 15 GB of free disk space and 8 GB of RAM (CPU only, no GPU needed)
 
 ### 1. Clone and set up the environment
@@ -303,10 +310,9 @@ Run `python -m unittest discover -s tests -v` from the repository root to check 
 
 ### 2. Train and download the models
 
-Run these from the repository root. Weights are written next to each service and are not committed to git.
+Run these from the repository root with internet access. The archived Fashion-MNIST example is optional. Weights are written next to each service and are not committed to git.
 
 ```bash
-python cnn/train.py          # Fashion-MNIST CNN (a few minutes)
 python forecast/train.py     # RNN and LSTM on the included UK retail data
 python sentiment/train.py    # DistilBERT fine-tune (slowest step on CPU)
 python resnet/download.py    # pretrained ResNet18 weights (about 45 MB)
@@ -314,59 +320,47 @@ python clip/download.py      # pretrained CLIP (about 600 MB)
 python clip/validate_catalog.py clip/catalog.json   # check the car catalog file
 ```
 
-### 3. Build the Docker images
+### 3. Run with Docker Compose
+
+Build the shared CPU image first. From the repository root, run
 
 ```bash
-docker build -t shopsense-base ./base        # build this first: the others depend on it
-for svc in forecast sentiment resnet clip ui
-    docker build -t shopsense-$svc ./$svc
-end
+docker build -t shopsense-base ./base
+docker compose up --build --wait --wait-timeout 300
+docker compose ps
+python scripts/smoke.py
 ```
 
-The loop uses fish syntax. In bash, write it as:
+Open **http://127.0.0.1:8080/**. The status menu should show four online APIs. The smoke test checks the dashboard assets, both forecasting models, single and batch sentiment, photo recognition, Car Finder and invalid image handling.
 
-```bash
-for svc in forecast sentiment resnet clip ui; do docker build -t shopsense-$svc ./$svc; done
-```
+Use `docker compose logs --tail 60` to diagnose startup. If the port is occupied, set `export PORT=8081` in your shell and run `python scripts/smoke.py http://127.0.0.1:8081` against the new port. Rebuild the affected images after changing weights, metadata or the car catalog. Stop the stack with `docker compose down`.
 
-Optional: `docker build -t shopsense-cnn ./cnn` if you want the Fashion CNN service as well.
+### Optional Kubernetes deployment
 
-### 4. Create the cluster and load the images
+Use a disposable local kind cluster. Stop Compose first to free port 8080. The following Bash commands use the images built in step 3. If you skipped Compose startup, run `docker build -t shopsense-base ./base` followed by `docker compose build` first.
 
 ```bash
 kind create cluster --name shopsense --config k8s/kind/cluster.yaml
-kind load docker-image shopsense-forecast:latest shopsense-sentiment:latest \
-  shopsense-resnet:latest shopsense-clip:latest shopsense-ui:latest --name shopsense
-```
-
-The images are loaded from your local Docker, so the manifests use `imagePullPolicy: IfNotPresent`.
-
-### 5. Install the ingress controller and deploy
-
-```bash
-kubectl apply -f https://kind.sigs.k8s.io/examples/ingress/deploy-ingress-nginx.yaml
-kubectl wait --namespace ingress-nginx --for=condition=ready pod \
-  --selector=app.kubernetes.io/component=controller --timeout=180s
-
+kind load docker-image --name shopsense shopsense-{forecast,clip,sentiment,resnet,ui}:latest
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.14.3/deploy/static/provider/kind/deploy.yaml
+kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=240s
 kubectl apply -f k8s/
+kubectl wait --for=condition=available deployment --all --timeout=300s
 kubectl get pods
+python scripts/smoke.py
 ```
 
-Wait until every pod shows `1/1 Running` (the sentiment and CLIP pods take the longest to load their models).
+The cluster binds to loopback. The ingress controller is for local demonstration only. To remove this demo cluster, run `kind delete cluster --name shopsense`.
 
-### 6. Try it
+### Automated checks
 
-Open **http://localhost:8080/** in a browser, or use the `curl` examples in the [API reference](#api-reference).
+[ShopSense checks](.github/workflows/checks.yml) runs on pushes and pull requests. It checks Python, dashboard JavaScript, Compose configuration, catalog integrity and the UI image. Its unit tests use local data and model substitutes, so they run without trained weights.
 
-### 7. Clean up
-
-```bash
-kind delete cluster --name shopsense
-```
+[ShopSense integration](.github/workflows/integration.yml) runs on deployment configuration and smoke test changes, or manually via GitHub Actions once merged. It prepares models, builds containers, checks predictions in Compose and repeats those checks on kind. The live checks confirm service behavior. The model evaluation sections above report accuracy separately.
 
 ## Resource limits
 
-Requests and limits are set per Deployment so the whole system fits on a laptop with 8 GB of RAM.
+In Kubernetes, requests and limits are set per Deployment so the whole system fits on a laptop with 8 GB of RAM.
 
 | Service | Memory request / limit | CPU request / limit |
 |---|---|---|
@@ -378,20 +372,20 @@ Requests and limits are set per Deployment so the whole system fits on a laptop 
 
 ## Share a public link (optional)
 
-To show the demo to someone else, expose the local ingress with a free Cloudflare quick tunnel:
+The demo has no authentication or rate limiting. Keep it on localhost when using customer data. For a temporary public demo with sample inputs only, a Cloudflare quick tunnel can forward the local port.
 
 ```bash
 cloudflared tunnel --url http://localhost:8080
 ```
 
-It prints a temporary `trycloudflare.com` address. The link works only while your computer, the cluster and the tunnel are running, and the address changes each time. The services have no authentication, so share the link only for a demo and stop the tunnel afterwards.
+It prints a temporary `trycloudflare.com` address. The link works only while your computer, the local stack and the tunnel are running, and the address changes each time. The services have no authentication, so share the link only for a demo and stop the tunnel afterwards.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | `localhost:8080` gives `Connection reset` or `404` | The ingress controller is not running, or no Ingress exists. Check `kubectl get pods -n ingress-nginx` and `kubectl get ingress` |
-| Ingress controller stuck in `ImagePullBackOff` (registry timeout) | Pull the image on your host and load it: `docker pull registry.k8s.io/ingress-nginx/controller:v1.12.1` then `kind load docker-image registry.k8s.io/ingress-nginx/controller:v1.12.1 --name shopsense`, then point the deployment at that tag |
+| Ingress controller image cannot be pulled | Check registry connectivity and inspect the pinned image in the controller manifest. |
 | Pod in `ErrImagePull` for a project image | Load it into the cluster with `kind load docker-image ... --name shopsense` and make sure `imagePullPolicy: IfNotPresent` is set |
 | Pod `OOMKilled` | Close other heavy applications, or raise that Deployment's memory limit |
 | `address already in use` on port 8080 | Change `hostPort` in `k8s/kind/cluster.yaml` and recreate the cluster |
@@ -423,7 +417,6 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - Horizontal Pod Autoscaler (HPA) and load testing
 - Experiment tracking with MLflow
 - Monitoring with Prometheus and Grafana
-- CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
 - Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions
 - Train a small classifier on CLIP image features using labelled car photos, to tell similar models and generations apart better
@@ -432,13 +425,13 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 Built by **Ritik Sharma** ([@Ritik0835](https://github.com/Ritik0835)) as an AI/ML internship project.
 
-Released under the MIT License. Add a `LICENSE` file to the repository root to make it official.
+The code uses the [MIT License](LICENSE). Model checkpoints, datasets and external photos retain their respective licenses.
 
 ### Acknowledgements
 
 - [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) by Zalando Research
 - [Sentiment Labelled Sentences](https://doi.org/10.24432/C57604), D. Kotzias (2015), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Amazon subset deduplicated and split for evaluation.
-- [DistilBERT](https://huggingface.co/distilbert-base-uncased) by Hugging Face
+- [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) by Hugging Face
 - [ResNet](https://pytorch.org/vision/stable/models/resnet.html) weights from torchvision, trained on ImageNet
 - [CLIP](https://huggingface.co/openai/clip-vit-base-patch32) by OpenAI
 - Car specifications and prices in the catalog were compiled from public third-party and manufacturer web pages. They are not official data and may be out of date.
