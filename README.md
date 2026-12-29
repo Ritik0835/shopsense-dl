@@ -174,6 +174,19 @@ The validator checks that every entry has the required fields and flags missing 
 
 How reliable is it? With one car in the catalog the match percentage is meaningless, and with hundreds of look-alike cars it is lower and closer between candidates, so the "not sure" thresholds shrink as the catalog grows. Cars of the same size and brand (for example Swift, Baleno and Dzire) and facelifts of one generation are the usual mistakes. Treat the top 3 list as a shortlist, not a final answer.
 
+#### Car Finder inference speed
+
+At startup, the service encodes the 163 car prompts and 12 non-car prompts once. Each request encodes only the image and compares it with the cached vectors (350 KiB). Restart the service after changing the catalog. Custom labels in `/classify` still run through the text encoder on each request.
+
+After downloading the model, run `OMP_NUM_THREADS=1 python -m clip.benchmark` from the repository root. The benchmark warms up both paths on five screenshots from `docs/`, then alternates their order over 20 single-image runs per path.
+
+| CLIP ViT-B/32 on CPU | Median model time per image |
+|---|---:|
+| Original, with pre-tokenized prompts | 8,322.5 ms |
+| Cached text embeddings | 346.4 ms |
+
+This run measured a **24.0× speedup** on one AMD EPYC 7763 CPU thread with PyTorch 2.16.0+cpu and Transformers 5.27.1. Timings exclude startup, image preprocessing and HTTP handling. All 175 logits and the top three car rankings matched on every screenshot. This checks numerical agreement only. Recognition accuracy requires labeled photos.
+
 ## Tech stack
 
 | Area | Tools |
@@ -388,7 +401,6 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
 - Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions
-- Precompute CLIP's text embeddings at startup so a large catalog stays fast
 - Train a small classifier on CLIP image features using labelled car photos, to tell similar models and generations apart better
 
 ## Author and license

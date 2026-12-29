@@ -31,7 +31,31 @@ NOT_CAR = [
     "a photo of a building", "a photo of a road", "a photo of food",
     "a photo of a room", "a photo of a phone", "a photo of clothes",
 ]
-TEXT_INPUTS = processor.tokenizer(CAR_PROMPTS + NOT_CAR, padding=True, return_tensors="pt")
+
+
+def unit_features(output):
+    # Transformers 5 returns projected features in pooler_output, 4 returns a tensor.
+    features = getattr(output, "pooler_output", output)
+    return features / features.square().sum(dim=-1, keepdim=True).sqrt()
+
+
+@torch.inference_mode()
+def encode_prompts():
+    tokens = processor.tokenizer(CAR_PROMPTS + NOT_CAR, padding=True, return_tensors="pt")
+    return unit_features(model.get_text_features(
+        input_ids=tokens["input_ids"], attention_mask=tokens["attention_mask"]
+    ))
+
+
+# Keep the non-car rows after the catalog rows for the rejection check below.
+TEXT_FEATURES = encode_prompts()
+
+
+@torch.inference_mode()
+def car_logits(pixel_values):
+    images = unit_features(model.get_image_features(pixel_values=pixel_values))
+    return ((TEXT_FEATURES @ images.T) * model.logit_scale.exp()).T
+
 
 app = FastAPI(title="ShopSense CLIP service")
 
@@ -76,12 +100,7 @@ async def cars(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Could not read the image file")
 
     pixel_values = processor.image_processor(img, return_tensors="pt")["pixel_values"]
-    with torch.no_grad():
-        logits = model(
-            input_ids=TEXT_INPUTS["input_ids"],
-            attention_mask=TEXT_INPUTS["attention_mask"],
-            pixel_values=pixel_values,
-        ).logits_per_image[0]
+    logits = car_logits(pixel_values)[0]
 
     # if a non-car prompt wins, this photo is probably not a car at all
     if int(logits.softmax(dim=0).argmax()) >= n:
