@@ -104,7 +104,7 @@
         <option value="lstm">LSTM</option>
         <option value="rnn">RNN</option>
       </select>
-      <input type="number" id="fdays" min="1" max="7" value="3" aria-label="Days to forecast">
+      <input type="number" id="fdays" min="1" max="14" value="3" aria-label="Days to forecast">
     </div>
     <div class="row">
       <button class="secondary" id="fillEx">Fill example data</button>
@@ -118,7 +118,7 @@
     <h2>Review sentiment</h2>
     <span class="tag">DistilBERT fine-tuned on IMDB reviews</span>
     <label for="review">Write a review</label>
-    <textarea id="review" placeholder="Great product, totally worth the price!"></textarea>
+    <textarea id="review" maxlength="5000" placeholder="Great product, totally worth the price!"></textarea>
     <button id="runSent">Analyze</button>
     <div class="out" id="sentOut"></div>
     <span class="tag">Trained on movie reviews, so product reviews may be less accurate.</span>
@@ -247,7 +247,7 @@
     const car = match.car;
     const card = el("div", null, "carcard");
     card.appendChild(el("h3", "#" + rank + " " + car.make + " " + car.model +
-      " (" + (match.confidence * 100).toFixed(1) + "% match)"));
+      " (" + (match.confidence * 100).toFixed(1) + "% relative match)"));
     card.appendChild(el("div", [car.generation, car.years, car.body].filter(Boolean).join(", "), "tag"));
 
     const p = car.current_price;
@@ -323,10 +323,13 @@
     const out = $("fcOut");
     run($("runForecast"), out, async () => {
       const nums = $("hist").value.split(/[\s,;]+/).filter(Boolean).map(Number);
-      if (nums.length !== 30 || nums.some((n) => Number.isNaN(n))) {
+      if (nums.length !== 30 || nums.some((n) => !Number.isFinite(n))) {
         throw new Error("Enter exactly 30 numbers (you have " + nums.length + ")");
       }
-      const days = Math.min(7, Math.max(1, Number($("fdays").value) || 1));
+      const days = $("fdays").valueAsNumber;
+      if (!Number.isInteger(days) || days < 1 || days > 14) {
+        throw new Error("Choose a whole number of days from 1 to 14");
+      }
       const data = await call("/forecast/forecast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -351,6 +354,7 @@
       });
       out.className = "out " + (data.label === "positive" ? "good" : "bad");
       out.textContent = data.label + " (" + (data.confidence * 100).toFixed(1) + "% confidence)";
+      if (data.truncated) out.textContent += "\nOnly the beginning of this review fit the 128-token limit.";
     });
   });
 </script>

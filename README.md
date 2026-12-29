@@ -68,7 +68,7 @@ Every model type in the brief is used, each for a task it suits:
 The demo page is served by the cluster itself at `http://localhost:8080/`:
 
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
-- **Sales forecast:** paste 30 daily sales values (or click "Fill example data"), choose RNN or LSTM, and get a 1 to 7 day forecast.
+- **Sales forecast:** paste 30 daily sales values (or click "Fill example data"), choose RNN or LSTM, and get a 1 to 14 day forecast.
 - **Review sentiment:** type a review and get positive or negative with a confidence score.
 - **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
@@ -217,6 +217,10 @@ All requests go through the ingress at `http://localhost:8080`. Every service al
 | forecast | `POST /forecast/forecast` | JSON: `history` (30 numbers), `model` (`rnn` or `lstm`), `days` (1 to 14) | list of forecast values |
 | sentiment | `POST /sentiment/sentiment` | JSON: `text` | `positive` or `negative` with confidence |
 
+Image endpoints accept files up to 5 MiB and 16 megapixels. The page downsizes photos before upload. Run local services from the repository root (for example, `python -m uvicorn clip.app:app`) so Python can find the shared image reader. Rebuild the base image when that reader changes.
+
+Reviews must contain 1–5,000 characters after trimming. The sentiment response includes `truncated: true` if the review exceeded the 128-token model input.
+
 Examples:
 
 ```bash
@@ -259,6 +263,8 @@ source .venv/bin/activate          # fish shell: source .venv/bin/activate.fish
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
+
+Run `python -m unittest discover -s tests -v` from the repository root to check input handling without downloading trained weights.
 
 ### 2. Train and download the models
 

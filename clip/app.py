@@ -1,10 +1,9 @@
-import io
 import json
 from pathlib import Path
 
 import torch
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from PIL import Image
+from base.image_input import read_image
 from transformers import CLIPModel, CLIPProcessor
 
 HERE = Path(__file__).parent
@@ -42,17 +41,14 @@ def health():
 
 
 @app.post("/classify")
-async def classify(file: UploadFile = File(...), labels: str = Form("")):
+def classify(file: UploadFile = File(...), labels: str = Form("")):
     names = [x.strip() for x in labels.split(",") if x.strip()] or DEFAULT_LABELS
     names = list(dict.fromkeys(names))
     if len(names) < 2:
         raise HTTPException(status_code=400, detail="Give at least 2 labels")
     if len(names) > 50:
         raise HTTPException(status_code=400, detail="Use at most 50 labels")
-    try:
-        img = Image.open(io.BytesIO(await file.read())).convert("RGB")
-    except Exception:
-        raise HTTPException(status_code=400, detail="Could not read the image file")
+    img = read_image(file)
 
     prompts = [f"a photo of a {n}" for n in names]
     inputs = processor(text=prompts, images=img, return_tensors="pt", padding=True)
@@ -66,14 +62,11 @@ async def classify(file: UploadFile = File(...), labels: str = Form("")):
 
 
 @app.post("/cars")
-async def cars(file: UploadFile = File(...)):
+def cars(file: UploadFile = File(...)):
     n = len(CATALOG)
     if n == 0:
         raise HTTPException(status_code=503, detail="The car catalog is empty")
-    try:
-        img = Image.open(io.BytesIO(await file.read())).convert("RGB")
-    except Exception:
-        raise HTTPException(status_code=400, detail="Could not read the image file")
+    img = read_image(file)
 
     pixel_values = processor.image_processor(img, return_tensors="pt")["pixel_values"]
     with torch.no_grad():

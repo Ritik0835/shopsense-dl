@@ -1,10 +1,9 @@
-import io
 from pathlib import Path
 
 import torch
 import torch.nn.functional as F
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from PIL import Image
+from fastapi import FastAPI, File, UploadFile
+from base.image_input import read_image
 from torchvision.models import ResNet18_Weights, resnet18
 
 HERE = Path(__file__).parent
@@ -25,11 +24,8 @@ def health():
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
-    try:
-        img = Image.open(io.BytesIO(await file.read())).convert("RGB")
-    except Exception:
-        raise HTTPException(status_code=400, detail="Could not read the image file")
+def predict(file: UploadFile = File(...)):
+    img = read_image(file)
     x = preprocess(img).unsqueeze(0)
     with torch.no_grad():
         probs = F.softmax(model(x), dim=1)[0]

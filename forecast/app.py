@@ -5,7 +5,7 @@ from typing import Literal
 import torch
 from fastapi import FastAPI, HTTPException
 from model import SeqModel
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat
 
 HERE = Path(__file__).parent
 meta = json.loads((HERE / "meta.json").read_text())
@@ -22,7 +22,7 @@ app = FastAPI(title="ShopSense forecast service")
 
 
 class ForecastRequest(BaseModel):
-    history: list[float] = Field(..., description=f"last {WINDOW} daily sales values")
+    history: list[FiniteFloat] = Field(..., description=f"last {WINDOW} daily sales values")
     model: Literal["rnn", "lstm"] = "lstm"
     days: int = Field(1, ge=1, le=14)
 
