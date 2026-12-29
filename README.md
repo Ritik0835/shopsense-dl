@@ -55,7 +55,7 @@ The demo page is served by the cluster itself at `http://localhost:8080/`:
 
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
 - **Sales forecast:** start with the example or enter 30 daily sales values. Run either model or compare both over 1 to 14 days. Inspect the chart by hovering, touching or using the arrow keys. Download daily predictions as CSV.
-- **Review sentiment:** type a review and get positive or negative with a confidence score.
+- **Review sentiment:** analyze one review or upload a [sample CSV](ui/reviews.csv). The dashboard shows the positive and negative shares and lets you filter individual predictions.
 - **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
 ## Architecture
@@ -120,12 +120,17 @@ Both recurrent models cut the naive baseline's error roughly in half. The LSTM i
 
 | | |
 |---|---|
-| Base model | `distilbert-base-uncased` (Hugging Face) |
-| Dataset | IMDB movie reviews (`stanfordnlp/imdb`): 3,000 training and 1,000 test reviews, shuffled |
-| Training | AdamW, learning rate 5e-5, batch size 16, max length 128 tokens, 2 epochs, CPU |
-| **Test accuracy** | **82.3%** |
+| Starting checkpoint | [DistilBERT SST-2](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) |
+| Dataset | Amazon phone and accessory review sentences from UCI Sentiment Labelled Sentences |
+| Split | 787 training examples and 200 held-out examples (100 per class), seed 42 |
+| Training | Last transformer block and classification head, AdamW, learning rate 2e-5, batch size 16, 128 tokens, one epoch on CPU |
+| Test accuracy | 91% before and after fine-tuning (182 of 200). The adapted model got 91 of 100 examples correct in each class. |
 
-The subset and short sequence length keep training practical on a CPU-only laptop. More data, longer sequences and more epochs would raise accuracy.
+The training script removes duplicates after folding case and normalizing whitespace, then splits each class separately. It writes [before and after metrics](sentiment/metrics.json) for the same 200 sentences. Confusion matrix rows are actual labels and columns are predicted labels, both in negative, positive order.
+
+The [sample CSV result](docs/dashboard/reviews.png) includes a confident mistake. The model classified “Terrible reception, I returned it.” as positive with a score of 93.8%. Review individual predictions before using the totals for decisions.
+
+For an existing installation, rerun `python sentiment/train.py` and rebuild the sentiment and UI images. The script downloads the UCI archive to `data/amazon-sentences.zip` and writes local weights under `sentiment/model/`.
 
 ### 4. ResNet18 (pretrained CNN)
 
@@ -202,8 +207,11 @@ All requests go through the ingress at `http://localhost:8080`. Every service al
 | clip | `POST /clip/cars` | image file (`file`) | top 3 catalog cars with specs and prices, a `uncertain` flag, or a message if the photo is not a catalog car |
 | forecast | `POST /forecast/forecast` | JSON: `history` (30 numbers), `model` (`rnn` or `lstm`), `days` (1 to 14) | list of forecast values |
 | sentiment | `POST /sentiment/sentiment` | JSON: `text` | `positive` or `negative` with confidence |
+| sentiment | `POST /sentiment/batch` | multipart `file` with a UTF-8 CSV | positive and negative counts plus reviews in input order |
 
 Image endpoints accept files up to 5 MiB and 16 megapixels. The page downsizes photos before upload. Run local services from the repository root (for example, `python -m uvicorn clip.app:app`) so Python can find the shared image reader. Rebuild the base image when that reader changes.
+
+Upload up to 100 reviews (512 KiB) with one column named `review`. Other columns are ignored. Quote commas and embedded newlines. A malformed row rejects the file before inference. Remove personal data before uploading. The server processes eight reviews at a time and returns text, label, confidence and truncation flag per review.
 
 Reviews must contain 1–5,000 characters after trimming. The sentiment response includes `truncated: true` if the review exceeded the 128-token model input.
 
@@ -220,6 +228,9 @@ curl -F "file=@photo.jpg" -F "labels=sandal, sneaker, handbag, boot" localhost:8
 curl -X POST localhost:8080/forecast/forecast \
   -H "Content-Type: application/json" \
   -d @forecast/sample.json
+
+# Batch sentiment
+curl -F "file=@ui/reviews.csv" localhost:8080/sentiment/batch
 
 # Sentiment
 curl -X POST localhost:8080/sentiment/sentiment \
@@ -341,7 +352,6 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 | Problem | Fix |
 |---|---|
-| `load_dataset("imdb")` fails with an invalid repository id error | Use the full name: `load_dataset("stanfordnlp/imdb")` |
 | `localhost:8080` gives `Connection reset` or `404` | The ingress controller is not running, or no Ingress exists. Check `kubectl get pods -n ingress-nginx` and `kubectl get ingress` |
 | Ingress controller stuck in `ImagePullBackOff` (registry timeout) | Pull the image on your host and load it: `docker pull registry.k8s.io/ingress-nginx/controller:v1.12.1` then `kind load docker-image registry.k8s.io/ingress-nginx/controller:v1.12.1 --name shopsense`, then point the deployment at that tag |
 | Pod in `ErrImagePull` for a project image | Load it into the cluster with `kind load docker-image ... --name shopsense` and make sure `imagePullPolicy: IfNotPresent` is set |
@@ -352,7 +362,7 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 ## Limitations
 
 - **Sales data is synthetic.** The forecasting results show that the models learn trend and seasonality; they say nothing about real shop data. A real CSV can be placed at `data/sales.csv` (with a `sales` column) and used instead.
-- **Sentiment was trained on movie reviews**, so accuracy on product reviews will be lower. Training used 3,000 reviews, 128 tokens and 2 epochs because of CPU-only hardware.
+- **Sentiment** uses short English product review sentences. The test set covers phones and accessories. Neutral and mixed reviews still receive a binary prediction. Confidence scores have not been calibrated.
 - **The Fashion-MNIST CNN only knows 10 classes** and cannot answer "none of these", so it forces every image into one of them. It was trained on tiny, clean, grayscale dataset images and performs poorly on real photos. This is why the demo uses pretrained models for recognition.
 - **ResNet18 has a fixed 1,000-class vocabulary** and no exact label for many everyday items (for example "plastic chair"). Its top-5 list is a guide, not a guarantee.
 - **CLIP only chooses among the labels it is given**, and similar categories (for example sandal and flip-flop) can be confused. Treat low confidence as a guess.
@@ -376,7 +386,6 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - Experiment tracking with MLflow
 - Monitoring with Prometheus and Grafana
 - Replace the synthetic sales series with a real dataset and compare the models again
-- Fine-tune the sentiment model on product reviews
 - CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
 - Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions
@@ -392,7 +401,7 @@ Released under the MIT License. Add a `LICENSE` file to the repository root to m
 ### Acknowledgements
 
 - [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) by Zalando Research
-- [IMDB reviews dataset](https://huggingface.co/datasets/stanfordnlp/imdb) (Maas et al.)
+- [Sentiment Labelled Sentences](https://doi.org/10.24432/C57604), D. Kotzias (2015), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Amazon subset deduplicated and split for evaluation.
 - [DistilBERT](https://huggingface.co/distilbert-base-uncased) by Hugging Face
 - [ResNet](https://pytorch.org/vision/stable/models/resnet.html) weights from torchvision, trained on ImageNet
 - [CLIP](https://huggingface.co/openai/clip-vit-base-patch32) by OpenAI

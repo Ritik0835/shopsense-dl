@@ -16,7 +16,7 @@ window.onhashchange = navigate;
 document.querySelectorAll("nav svg").forEach((s) => s.setAttribute("viewBox", "0 0 24 24"));
 
 async function call(url, body) {
-  const options = { signal: AbortSignal.timeout(30000) };
+  const options = { signal: AbortSignal.timeout(url === "/sentiment/batch" ? 120000 : 30000) };
   if (body) {
     options.method = "POST";
     options.body = body instanceof FormData ? body : JSON.stringify(body);
@@ -430,11 +430,68 @@ $("exampleReview").onclick = () => {
   $("review").value = "The fabric feels great and the shoes fit perfectly. I love them!";
   $("review").dispatchEvent(new Event("input", { bubbles: true }));
 };
+$("reviewMode").onchange = () => {
+  const csv = $("reviewMode").value === "csv";
+  $("singleInput").hidden = csv;
+  $("csvInput").hidden = !csv;
+  $("review").required = !csv;
+  $("csvFile").required = csv;
+  $("analyze").textContent = csv ? "Analyze reviews →" : "Analyze review →";
+};
+
+function showBatch(out, { reviews, positive, negative }) {
+  const total = reviews.length;
+  const summary = scores("Share of reviews", [
+    { label: "Positive · " + positive, confidence: positive / total },
+    { label: "Negative · " + negative, confidence: negative / total },
+  ]);
+  const filter = el("select");
+  filter.setAttribute("aria-label", "Filter by sentiment");
+  filter.append(
+    new Option("All reviews", "all"),
+    new Option("Negative only", "negative"),
+    new Option("Positive only", "positive"),
+  );
+  const list = el("div");
+  filter.onchange = () => {
+    list.replaceChildren();
+    reviews.forEach((review, i) => {
+      if (filter.value !== "all" && filter.value !== review.label) return;
+      const item = el("div", null, "feedback");
+      const heading = el(
+        "b",
+        "#" +
+          (i + 1) +
+          " · " +
+          review.label +
+          " · " +
+          (review.confidence * 100).toFixed(1) +
+          "% confidence",
+        review.label,
+      );
+      item.append(heading, el("div", review.text));
+      if (review.truncated) item.append(el("small", "Only the first 128 tokens were analyzed.", "bad"));
+      list.append(item);
+    });
+    if (!list.childElementCount) list.append(el("p", "No reviews match this filter."));
+  };
+  filter.onchange();
+  out.replaceChildren(el("h2", total === 1 ? "1 review" : total + " reviews"), summary, filter, list);
+}
+
 connect("reviews", async () => {
+  const out = $("reviews").querySelector("article");
+  if ($("reviewMode").value === "csv") {
+    const file = $("csvFile").files[0];
+    if (!file || file.size > 512 * 1024) throw new Error("Choose a CSV up to 512 KiB.");
+    const body = new FormData();
+    body.append("file", file);
+    showBatch(out, await call("/sentiment/batch", body));
+    return;
+  }
   const text = $("review").value.trim();
   if (!text) throw new Error("Write a review first.");
   const result = await call("/sentiment/sentiment", { text });
-  const out = $("reviews").querySelector("article");
   out.replaceChildren(el("h2", "Sentiment"), scores("Model confidence", [result]));
   if (result.truncated) out.append(el("p", "Only the beginning fit the 128-token limit.", "bad"));
 });

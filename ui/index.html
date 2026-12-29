@@ -129,26 +129,42 @@
       </section>
       <section id="reviews" hidden>
         <h1>Review sentiment</h1>
-        <p>Check whether a customer review sounds positive or negative.</p>
+        <p>Analyze a single product review or compare feedback across a CSV file.</p>
         <div class="layout">
           <form class="card">
             <fieldset>
-              <div class="row">
-                <label for="review">Customer review</label
-                ><button type="button" id="exampleReview">Use example</button>
+              <h2>Review source</h2>
+              <select id="reviewMode" aria-label="Review source">
+                <option value="single">Single review</option>
+                <option value="csv">CSV upload</option>
+              </select>
+              <div id="singleInput">
+                <div class="row">
+                  <label for="review">Customer review</label
+                  ><button type="button" id="exampleReview">Use example</button>
+                </div>
+                <textarea
+                  id="review"
+                  rows="7"
+                  placeholder="Paste a review here…"
+                  maxlength="5000"
+                  required
+                ></textarea>
               </div>
-              <textarea
-                id="review"
-                rows="7"
-                placeholder="Paste a review here…"
-                maxlength="5000"
-                required
-              ></textarea>
+              <div id="csvInput" hidden>
+                <label for="csvFile">Review file</label>
+                <input type="file" id="csvFile" accept=".csv,text/csv" />
+                <small
+                  >Use a UTF-8 CSV with a <b>review</b> column, up to 100 reviews and 512 KiB. Remove
+                  personal information before uploading.</small
+                >
+                <a href="reviews.csv" download>Download sample CSV ↓</a>
+              </div>
+              <button class="primary" id="analyze">Analyze review →</button>
               <small
-                >DistilBERT was trained on movie reviews. Results may be less accurate for
-                products.</small
+                >DistilBERT learned from short Amazon phone and accessory reviews. Mixed feedback can be
+                hard to classify.</small
               >
-              <button class="primary">Analyze review →</button>
               <div role="status"></div>
             </fieldset>
           </form>
