@@ -3,6 +3,7 @@ kind: Ingress
 metadata:
   name: shopsense
   annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "6m"
     nginx.ingress.kubernetes.io/use-regex: "true"
     nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
@@ -10,13 +11,6 @@ spec:
   rules:
     - http:
         paths:
-          - path: /cnn(/|$)(.*)
-            pathType: ImplementationSpecific
-            backend:
-              service:
-                name: cnn
-                port:
-                  number: 80
           - path: /forecast(/|$)(.*)
             pathType: ImplementationSpecific
             backend:

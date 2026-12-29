@@ -6,23 +6,18 @@ import torch
 from torch.utils.data import DataLoader, TensorDataset
 
 
-def generate_sales(n_days=1095, seed=42):
-    rng = np.random.default_rng(seed)
-    t = np.arange(n_days)
-    sales = (100 + 0.05 * t
-             + 15 * np.sin(2 * np.pi * t / 7)
-             + 25 * np.sin(2 * np.pi * t / 365)
-             + rng.normal(0, 5, n_days))
-    dates = pd.date_range("2023-01-01", periods=n_days, freq="D")
-    return pd.DataFrame({"date": dates, "sales": sales})
+RETAIL = Path(__file__).with_name("retail.csv")
 
 
-def load_series(path="data/sales.csv"):
-    p = Path(path)
-    if not p.exists():
-        p.parent.mkdir(exist_ok=True)
-        generate_sales().to_csv(p, index=False)
-    return pd.read_csv(p)["sales"].values.astype("float32")
+def load_series(path=RETAIL):
+    frame = pd.read_csv(path, parse_dates=["date"])
+    dates = pd.DatetimeIndex(frame["date"])
+    if not dates.equals(pd.date_range(dates.min(), periods=len(frame), freq="D")):
+        raise ValueError("Sales must have one row per consecutive day, oldest first")
+    sales = frame["sales"].to_numpy(dtype="float32")
+    if not np.isfinite(sales).all() or (sales < 0).any():
+        raise ValueError("Gross sales must be finite and nonnegative")
+    return sales
 
 
 def make_windows(series, window):
@@ -31,11 +26,15 @@ def make_windows(series, window):
     return X[..., None], y[:, None]
 
 
-def get_data(window=30, batch_size=32, split=0.8):
-    series = load_series()
+def get_data(window=30, batch_size=32, split=0.8, path=RETAIL):
+    series = load_series(path)
     cut = int(len(series) * split)
+    if cut <= window or len(series) - cut < 14:
+        raise ValueError("Need a full training window and at least 14 test days")
     # normalise with TRAIN statistics only, so nothing leaks from the test period
     mean, std = series[:cut].mean(), series[:cut].std()
+    if std == 0:
+        raise ValueError("Training sales must vary")
     X, y = make_windows((series - mean) / std, window)
     n_train = cut - window
     Xtr, ytr = X[:n_train], y[:n_train]

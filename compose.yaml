@@ -1,0 +1,47 @@
+name: shopsense
+
+x-api: &api
+  environment:
+    OMP_NUM_THREADS: "1"
+    HF_HUB_OFFLINE: "1"
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+    interval: 10s
+    timeout: 6s
+    start_period: 90s
+    retries: 6
+
+services:
+  resnet:
+    <<: *api
+    build: ./resnet
+    image: shopsense-resnet
+  clip:
+    <<: *api
+    build: ./clip
+    image: shopsense-clip
+  forecast:
+    <<: *api
+    build: ./forecast
+    image: shopsense-forecast
+  sentiment:
+    <<: *api
+    build: ./sentiment
+    image: shopsense-sentiment
+  ui:
+    build: ./ui
+    image: shopsense-ui
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    volumes:
+      - ./compose.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - resnet
+      - clip
+      - forecast
+      - sentiment
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6

@@ -1,6 +1,6 @@
-# ShopSense: Deep Learning Microservices on Kubernetes
+# ShopSense · Retail ML dashboard
 
-Four PyTorch deep learning models (CNN, transformers, RNN and LSTM) packaged as FastAPI microservices, containerized with Docker and deployed on a local Kubernetes cluster behind one NGINX Ingress, with a small web page to try them all.
+Compare daily sales forecasts with actual revenue, analyze product reviews in a CSV, identify products and shortlist cars from a photo. The dashboard connects to four CPU-based FastAPI services. Run it locally with [Docker Compose](#getting-started) or use the [kind deployment](#optional-kubernetes-deployment).
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
@@ -47,32 +47,21 @@ Every model type in the brief is used, each for a task it suits:
 
 ## Demo
 
-**Car Finder (India)**
+![ShopSense forecast dashboard with both models](docs/dashboard/forecast.png)
 
-![Car Finder](docs/car-finder.png)
+[Watch the forecast and review walkthrough](docs/dashboard/walkthrough.mp4) · [Mobile layout](docs/dashboard/mobile.png) · [Batch sentiment](docs/dashboard/reviews.png)
 
-**Photo recognition: CNN + transformer**
-
-![Photo recognition](docs/recognition.png)
-
-**Sales forecast (LSTM)**
-
-![Sales forecast](docs/forecast.png)
-
-**Review sentiment**
-
-![Positive review](docs/review-positive.png)
-
-![Negative review](docs/review-negative.png)
-
-The demo page is served by the cluster itself at `http://localhost:8080/`:
+Open **http://127.0.0.1:8080/** after startup.
 
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
-- **Sales forecast:** paste 30 daily sales values (or click "Fill example data"), choose RNN or LSTM, and get a 1 to 7 day forecast.
-- **Review sentiment:** type a review and get positive or negative with a confidence score.
+- **Sales forecast:** start with the example or enter 30 daily sales values. Run either model or compare both over 1 to 14 days. Inspect the chart by hovering, touching or using the arrow keys. Download daily predictions as CSV.
+- **Review sentiment:** analyze one review or upload a [sample CSV](ui/reviews.csv). The dashboard shows the positive and negative shares and lets you filter individual predictions.
 - **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
 ## Architecture
+
+Compose serves the dashboard from NGINX and routes API requests over an internal network. Only the dashboard port is published to the host. Kubernetes uses the same images, with ingress routing as shown below.
+
 
 ```mermaid
 flowchart LR
@@ -116,17 +105,29 @@ This model is kept in the repository (`cnn/`) as the "CNN trained from scratch" 
 
 | | |
 |---|---|
-| Data | Synthetic daily sales, 1,095 days (trend + weekly pattern + yearly pattern + noise, fixed seed) |
+| Data | [UCI Online Retail](https://doi.org/10.24432/C5BW33), 373 calendar days of gross sales in GBP from one UK retailer |
 | Setup | 30-day input window, predict the next day, hidden size 64, Adam (learning rate 5e-3), 30 epochs |
-| Split | 80/20 chronological split, normalized with training statistics only (no leakage from the test period) |
+| Split | 298 training days through 24 September 2011 and 75 test days through 8 December 2011. Only training data determines normalization. |
 
-| Model | MAE | RMSE |
-|---|---|---|
-| Naive baseline (tomorrow = today) | 9.25 | 11.07 |
-| RNN | 4.53 | 5.70 |
-| **LSTM** | **4.40** | **5.62** |
+Each cell shows **MAE / RMSE** in pounds, rounded to the nearest pound. Lower is better. Each column measures the error on that specific future day.
 
-Both recurrent models cut the naive baseline's error roughly in half. The LSTM is slightly better, but the gap is small: the series is synthetic with noise of standard deviation 5, so an RMSE near 5.6 is close to the best any model can reach. LSTMs usually show a larger advantage on longer windows and messier real data.
+| Method | Day 1 | Day 3 | Day 7 | Day 14 |
+|---|---:|---:|---:|---:|
+| Repeat the last value | 23,524 / 30,217 | 30,500 / 37,090 | 12,314 / 17,421 | 12,682 / 18,337 |
+| Repeat the last week | 13,067 / 19,030 | 12,938 / 19,059 | 12,314 / 17,421 | 12,682 / 18,337 |
+| RNN | 17,264 / 22,518 | 17,851 / 24,025 | 18,511 / 25,037 | 21,259 / 28,065 |
+| LSTM | 14,416 / 18,727 | 14,256 / 19,262 | 12,167 / 17,012 | 13,821 / 19,254 |
+| Test windows | 75 | 73 | 69 | 62 |
+
+Repeating the previous week had the lowest MAE on days 1 and 3 and tied with the last value on day 14. The LSTM won on day 7 by £147 MAE (1.2%) and had the lowest RMSE on days 1 and 7. This single test period includes the run-up to Christmas, so the ranking may vary across seasons.
+
+Each model starts with 30 observations and feeds its own predictions back into the window, flooring gross sales at zero. Only windows with an observed target are scored. The dashboard example uses 26 August through 24 September 2011 as input. The table and CSV include subsequent actuals for comparison. Custom histories show only predictions and the weekly baseline.
+
+**Data preparation.** [Daily totals](forecast/retail.csv) are adapted from Daqing Chen, *Online Retail* (2015), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We sum positive quantities times positive unit prices across all destinations, omit cancelled invoices and exclude the partial final day (9 December 2011). The 69 days without qualifying sales are recorded as zero. No customer identifiers are included.
+
+Run `python forecast/train.py` from the repository root to regenerate weights, [metrics](forecast/metrics.json) and the comparison chart. Rebuild the forecast and UI images together. Old synthetic weights are incompatible with the new normalization. To rebuild the daily CSV from UCI, install `openpyxl` and run `python forecast/prepare_retail.py`. The script caches the original workbook archive under ignored `data/`.
+
+For custom training, pass `--csv data/sales.csv` explicitly. Supply consecutive daily rows in ascending order with columns `date,sales` and nonnegative GBP totals. This overwrites local model artifacts and metrics. The dashboard example remains the UCI series.
 
 ![Forecast comparison](forecast/comparison.png)
 
@@ -134,12 +135,17 @@ Both recurrent models cut the naive baseline's error roughly in half. The LSTM i
 
 | | |
 |---|---|
-| Base model | `distilbert-base-uncased` (Hugging Face) |
-| Dataset | IMDB movie reviews (`stanfordnlp/imdb`): 3,000 training and 1,000 test reviews, shuffled |
-| Training | AdamW, learning rate 5e-5, batch size 16, max length 128 tokens, 2 epochs, CPU |
-| **Test accuracy** | **82.3%** |
+| Starting checkpoint | [DistilBERT SST-2](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) |
+| Dataset | Amazon phone and accessory review sentences from UCI Sentiment Labelled Sentences |
+| Split | 787 training examples and 200 held-out examples (100 per class), seed 42 |
+| Training | Last transformer block and classification head, AdamW, learning rate 2e-5, batch size 16, 128 tokens, one epoch on CPU |
+| Test accuracy | 91% before and after fine-tuning (182 of 200). The adapted model got 91 of 100 examples correct in each class. |
 
-The subset and short sequence length keep training practical on a CPU-only laptop. More data, longer sequences and more epochs would raise accuracy.
+The training script removes duplicates after folding case and normalizing whitespace, then splits each class separately. It writes [before and after metrics](sentiment/metrics.json) for the same 200 sentences. Confusion matrix rows are actual labels and columns are predicted labels, both in negative, positive order.
+
+The [sample CSV result](docs/dashboard/reviews.png) includes a confident mistake. The model classified “Terrible reception, I returned it.” as positive with a score of 93.8%. Review individual predictions before using the totals for decisions.
+
+For an existing installation, rerun `python sentiment/train.py` and rebuild the sentiment and UI images. The script downloads the UCI archive to `data/amazon-sentences.zip` and writes local weights under `sentiment/model/`.
 
 ### 4. ResNet18 (pretrained CNN)
 
@@ -159,10 +165,11 @@ The Car Finder answers "which car is this, and what are its specs?" for cars sol
 | Catalog status | Count |
 |---|---|
 | Cars with specs, prices and sources | 16 |
-| Cars added by name only (recognized, specs not added yet) | 147 |
-| Entries verified against the manufacturer's website | 0 |
+| Engine displacement only | 4 |
+| Name and body only | 143 |
+| Fully verified entries | 0 |
 
-Every entry is marked `"verified": false` until it has been compared with the manufacturer's India website, and the page shows an "Unverified data" warning on those. Price and spec numbers differ between websites and change often (price hikes, new variants, facelifts), so every entry keeps its source and the date it was checked. Prices are ex-showroom and vary by city.
+The dashboard compares up to three candidates and shows available variants and sources under each model. Engine displacement was checked against Maruti Suzuki's India pages for Swift, Alto K10, S-Presso, Wagon R, Celerio, Dzire, Eeco and Ertiga. Each `manufacturer_engine` field links to the corresponding source. These checks cover displacement only. Confirm prices and exact variants independently.
 
 To add a car, copy an existing entry in `clip/catalog.json`, fill in the fields from the manufacturer's page, and run:
 
@@ -172,7 +179,31 @@ python clip/validate_catalog.py clip/catalog.json
 
 The validator checks that every entry has the required fields and flags missing or zero values. Cars added by name only use `"status": "name_only"` and need only a few fields.
 
-How reliable is it? With one car in the catalog the match percentage is meaningless, and with hundreds of look-alike cars it is lower and closer between candidates, so the "not sure" thresholds shrink as the catalog grows. Cars of the same size and brand (for example Swift, Baleno and Dzire) and facelifts of one generation are the usual mistakes. Treat the top 3 list as a shortlist, not a final answer.
+#### Car Finder evaluation
+
+| Input | Correct first match | Correct within top 3 | Uncertain |
+|---|---:|---:|---:|
+| Photo alone | 16/44 (36.4%) | 25/44 (56.8%) | 8 |
+| Photo with correct make supplied | 22/44 (50.0%) | 34/44 (77.3%) | 20 |
+
+This preliminary check uses [44 Wikimedia Commons exterior photos](clip/car_photos.csv) covering 25 catalog model families. Labels come from filenames and vehicle articles. Images can show different markets, trims and generations. The sample is uneven, with multiple views of some cars. It includes no negative examples. Neither mode rejected any of these photos. These numbers do not measure exact generation recognition or general accuracy on Indian street photos.
+
+The optional make restricts the shortlist after scoring. Scores remain relative to the full catalog. A wrong hint can exclude the correct model. The service warns about weak matches, near ties and conflicting makes. These rules are heuristic and can miss confident errors. Always check the shortlist.
+
+To repeat the evaluation, place the referenced photos in `data/cars/` under the manifest filenames, subject to the source terms. Only links and labels are included. After downloading CLIP weights, run `python -m clip.evaluate_cars clip/car_photos.csv data/cars` from the repository root. To use your own photos, supply a CSV with `filename,car_id` columns and a local photo directory.
+
+#### Car Finder inference speed
+
+At startup, the service encodes the 163 car prompts and 12 non-car prompts once. Each request encodes only the image and compares it with the cached vectors (350 KiB). Restart the service after changing the catalog. Custom labels in `/classify` still run through the text encoder on each request.
+
+After downloading the model, run `OMP_NUM_THREADS=1 python -m clip.benchmark` from the repository root. The benchmark warms up both paths on five screenshots from `docs/`, then alternates their order over 20 single-image runs per path.
+
+| CLIP ViT-B/32 on CPU | Median model time per image |
+|---|---:|
+| Original, with pre-tokenized prompts | 8,322.5 ms |
+| Cached text embeddings | 346.4 ms |
+
+This run measured a **24.0× speedup** on one AMD EPYC 7763 CPU thread with PyTorch 2.16.0+cpu and Transformers 5.27.1. Timings exclude startup, image preprocessing and HTTP handling. All 175 logits and the top three car rankings matched on every screenshot. This checks numerical agreement only. Recognition accuracy requires labeled photos.
 
 ## Tech stack
 
@@ -182,7 +213,7 @@ How reliable is it? With one car in the catalog the match percentage is meaningl
 | Services | FastAPI, Uvicorn, Pydantic |
 | Packaging | Docker (shared base image, one image per service) |
 | Orchestration | Kubernetes (kind), NGINX Ingress Controller |
-| Frontend | Single-file HTML, CSS and JavaScript served by NGINX |
+| Frontend | HTML, CSS and vanilla JavaScript with an interactive SVG chart served by NGINX |
 | Workflow | Git with one branch per feature and Conventional Commits |
 
 ## Repository structure
@@ -196,6 +227,10 @@ shopsense-dl/
 ├── forecast/      RNN and LSTM: data, training, evaluation, service
 ├── sentiment/     DistilBERT fine-tuning and service
 ├── ui/            Demo page and its Dockerfile
+├── compose.yaml    Local services and health checks
+├── compose.nginx.conf   API routes for Compose
+├── scripts/       Live smoke checks
+├── tests/         Offline tests
 ├── k8s/           Kubernetes manifests
 │   ├── kind/      kind cluster config (maps host port 8080 to the ingress)
 │   └── archive/   Manifests for services not used in the live demo
@@ -207,15 +242,23 @@ Large files are not stored in git: trained weights (`*.pt`), the Hugging Face mo
 
 ## API reference
 
-All requests go through the ingress at `http://localhost:8080`. Every service also has `GET /health`.
+Both deployments route requests through NGINX at `http://127.0.0.1:8080`. Every service also has `GET /health`.
 
 | Service | Method and path | Input | Output |
 |---|---|---|---|
 | resnet | `POST /resnet/predict` | image file (`file`) | top 5 ImageNet labels with confidences |
 | clip | `POST /clip/classify` | image file (`file`), optional `labels` (comma separated, 2 to 50) | top matches among the labels |
-| clip | `POST /clip/cars` | image file (`file`) | top 3 catalog cars with specs and prices, a `uncertain` flag, or a message if the photo is not a catalog car |
+| clip | `GET /clip/makes` | none | supported make names |
+| clip | `POST /clip/cars` | image file (`file`), optional `make` from the list | top 3 catalog cars with specs and prices, an `uncertain` flag and `reasons`, or a message if the photo is not a catalog car |
 | forecast | `POST /forecast/forecast` | JSON: `history` (30 numbers), `model` (`rnn` or `lstm`), `days` (1 to 14) | list of forecast values |
 | sentiment | `POST /sentiment/sentiment` | JSON: `text` | `positive` or `negative` with confidence |
+| sentiment | `POST /sentiment/batch` | multipart `file` with a UTF-8 CSV | positive and negative counts plus reviews in input order |
+
+Image endpoints accept files up to 5 MiB and 16 megapixels. The page downsizes photos before upload. Run local services from the repository root (for example, `python -m uvicorn clip.app:app`) so Python can find the shared image reader. Rebuild the base image when that reader changes.
+
+Upload up to 100 reviews (512 KiB) with one column named `review`. Other columns are ignored. Quote commas and embedded newlines. A malformed row rejects the file before inference. Remove personal data before uploading. The server processes eight reviews at a time and returns text, label, confidence and truncation flag per review.
+
+Reviews must contain 1–5,000 characters after trimming. The sentiment response includes `truncated: true` if the review exceeded the 128-token model input.
 
 Examples:
 
@@ -231,6 +274,9 @@ curl -X POST localhost:8080/forecast/forecast \
   -H "Content-Type: application/json" \
   -d @forecast/sample.json
 
+# Batch sentiment
+curl -F "file=@ui/reviews.csv" localhost:8080/sentiment/batch
+
 # Sentiment
 curl -X POST localhost:8080/sentiment/sentiment \
   -H "Content-Type: application/json" \
@@ -239,14 +285,14 @@ curl -X POST localhost:8080/sentiment/sentiment \
 
 Each service also serves interactive API docs at `/docs` when run on its own.
 
-Multi-day forecasts feed each prediction back in as input, so errors accumulate; treat horizons beyond about 3 days as a rough trend.
+Forecast inputs and outputs are daily gross amounts in GBP. Compare longer forecasts against the weekly baseline.
 
 ## Getting started
 
 ### Prerequisites
 
-- Linux, macOS or WSL2 with Python 3.12 or newer
-- Docker, [kind](https://kind.sigs.k8s.io/) and `kubectl`
+- Linux, macOS or WSL2 with Python 3.12
+- Docker with Compose v2.20 or later. Only the optional cluster needs [kind](https://kind.sigs.k8s.io/) and `kubectl`.
 - About 15 GB of free disk space and 8 GB of RAM (CPU only, no GPU needed)
 
 ### 1. Clone and set up the environment
@@ -260,72 +306,57 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 ```
 
+Run `python -m unittest discover -s tests -v` from the repository root to check input handling without downloading trained weights.
+
 ### 2. Train and download the models
 
-Run these from the repository root. Weights are written next to each service and are not committed to git.
+Run these from the repository root with internet access. The archived Fashion-MNIST example is optional. Weights are written next to each service and are not committed to git.
 
 ```bash
-python cnn/train.py          # Fashion-MNIST CNN (a few minutes)
-python forecast/train.py     # RNN and LSTM on the synthetic sales data (a minute or two)
+python forecast/train.py     # RNN and LSTM on the included UK retail data
 python sentiment/train.py    # DistilBERT fine-tune (slowest step on CPU)
 python resnet/download.py    # pretrained ResNet18 weights (about 45 MB)
 python clip/download.py      # pretrained CLIP (about 600 MB)
 python clip/validate_catalog.py clip/catalog.json   # check the car catalog file
 ```
 
-### 3. Build the Docker images
+### 3. Run with Docker Compose
+
+Build the shared CPU image first. From the repository root, run
 
 ```bash
-docker build -t shopsense-base ./base        # build this first: the others depend on it
-for svc in forecast sentiment resnet clip ui
-    docker build -t shopsense-$svc ./$svc
-end
+docker build -t shopsense-base ./base
+docker compose up --build --wait --wait-timeout 300
+docker compose ps
+python scripts/smoke.py
 ```
 
-The loop uses fish syntax. In bash, write it as:
+Open **http://127.0.0.1:8080/**. The status menu should show four online APIs. The smoke test checks the dashboard assets, both forecasting models, single and batch sentiment, photo recognition, Car Finder and invalid image handling.
 
-```bash
-for svc in forecast sentiment resnet clip ui; do docker build -t shopsense-$svc ./$svc; done
-```
+Use `docker compose logs --tail 60` to diagnose startup. If the port is occupied, set `export PORT=8081` in your shell and run `python scripts/smoke.py http://127.0.0.1:8081` against the new port. Rebuild the affected images after changing weights, metadata or the car catalog. Stop the stack with `docker compose down`.
 
-Optional: `docker build -t shopsense-cnn ./cnn` if you want the Fashion CNN service as well.
+### Optional Kubernetes deployment
 
-### 4. Create the cluster and load the images
+Use a disposable local kind cluster. Stop Compose first to free port 8080. The following Bash commands use the images built in step 3. If you skipped Compose startup, run `docker build -t shopsense-base ./base` followed by `docker compose build` first.
 
 ```bash
 kind create cluster --name shopsense --config k8s/kind/cluster.yaml
-kind load docker-image shopsense-forecast:latest shopsense-sentiment:latest \
-  shopsense-resnet:latest shopsense-clip:latest shopsense-ui:latest --name shopsense
+kind load docker-image --name shopsense shopsense-{forecast,clip,sentiment,resnet,ui}:latest
+bash scripts/deploy-kind.sh
+python scripts/smoke.py
 ```
 
-The images are loaded from your local Docker, so the manifests use `imagePullPolicy: IfNotPresent`.
+The cluster binds to loopback. The ingress controller is for local demonstration only. To remove this demo cluster, run `kind delete cluster --name shopsense`.
 
-### 5. Install the ingress controller and deploy
+### Automated checks
 
-```bash
-kubectl apply -f https://kind.sigs.k8s.io/examples/ingress/deploy-ingress-nginx.yaml
-kubectl wait --namespace ingress-nginx --for=condition=ready pod \
-  --selector=app.kubernetes.io/component=controller --timeout=180s
+[ShopSense checks](.github/workflows/checks.yml) runs on pushes and pull requests. It checks Python, dashboard JavaScript, Compose configuration, catalog integrity and the UI image. Its unit tests use local data and model substitutes, so they run without trained weights.
 
-kubectl apply -f k8s/
-kubectl get pods
-```
-
-Wait until every pod shows `1/1 Running` (the sentiment and CLIP pods take the longest to load their models).
-
-### 6. Try it
-
-Open **http://localhost:8080/** in a browser, or use the `curl` examples in the [API reference](#api-reference).
-
-### 7. Clean up
-
-```bash
-kind delete cluster --name shopsense
-```
+[ShopSense integration](.github/workflows/integration.yml) runs on deployment configuration and smoke test changes, or manually via GitHub Actions once merged. It prepares models, builds containers, checks predictions in Compose and repeats those checks on kind. The live checks confirm service behavior. The model evaluation sections above report accuracy separately.
 
 ## Resource limits
 
-Requests and limits are set per Deployment so the whole system fits on a laptop with 8 GB of RAM.
+In Kubernetes, requests and limits are set per Deployment so the whole system fits on a laptop with 8 GB of RAM.
 
 | Service | Memory request / limit | CPU request / limit |
 |---|---|---|
@@ -337,21 +368,20 @@ Requests and limits are set per Deployment so the whole system fits on a laptop 
 
 ## Share a public link (optional)
 
-To show the demo to someone else, expose the local ingress with a free Cloudflare quick tunnel:
+The demo has no authentication or rate limiting. Keep it on localhost when using customer data. For a temporary public demo with sample inputs only, a Cloudflare quick tunnel can forward the local port.
 
 ```bash
 cloudflared tunnel --url http://localhost:8080
 ```
 
-It prints a temporary `trycloudflare.com` address. The link works only while your computer, the cluster and the tunnel are running, and the address changes each time. The services have no authentication, so share the link only for a demo and stop the tunnel afterwards.
+It prints a temporary `trycloudflare.com` address. The link works only while your computer, the local stack and the tunnel are running, and the address changes each time. The services have no authentication, so share the link only for a demo and stop the tunnel afterwards.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `load_dataset("imdb")` fails with an invalid repository id error | Use the full name: `load_dataset("stanfordnlp/imdb")` |
 | `localhost:8080` gives `Connection reset` or `404` | The ingress controller is not running, or no Ingress exists. Check `kubectl get pods -n ingress-nginx` and `kubectl get ingress` |
-| Ingress controller stuck in `ImagePullBackOff` (registry timeout) | Pull the image on your host and load it: `docker pull registry.k8s.io/ingress-nginx/controller:v1.12.1` then `kind load docker-image registry.k8s.io/ingress-nginx/controller:v1.12.1 --name shopsense`, then point the deployment at that tag |
+| Ingress controller image cannot be pulled | Check registry connectivity and inspect the pinned image in the controller manifest. |
 | Pod in `ErrImagePull` for a project image | Load it into the cluster with `kind load docker-image ... --name shopsense` and make sure `imagePullPolicy: IfNotPresent` is set |
 | Pod `OOMKilled` | Close other heavy applications, or raise that Deployment's memory limit |
 | `address already in use` on port 8080 | Change `hostPort` in `k8s/kind/cluster.yaml` and recreate the cluster |
@@ -359,12 +389,12 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 ## Limitations
 
-- **Sales data is synthetic.** The forecasting results show that the models learn trend and seasonality; they say nothing about real shop data. A real CSV can be placed at `data/sales.csv` (with a `sales` column) and used instead.
-- **Sentiment was trained on movie reviews**, so accuracy on product reviews will be lower. Training used 3,000 reviews, 128 tokens and 2 epochs because of CPU-only hardware.
+- **Forecasting** covers one retailer and only about a year of observations. Zero-sales dates may reflect closures or missing records. Models do not see holidays or promotions.
+- **Sentiment** uses short English product review sentences. The test set covers phones and accessories. Neutral and mixed reviews still receive a binary prediction. Confidence scores have not been calibrated.
 - **The Fashion-MNIST CNN only knows 10 classes** and cannot answer "none of these", so it forces every image into one of them. It was trained on tiny, clean, grayscale dataset images and performs poorly on real photos. This is why the demo uses pretrained models for recognition.
 - **ResNet18 has a fixed 1,000-class vocabulary** and no exact label for many everyday items (for example "plastic chair"). Its top-5 list is a guide, not a guarantee.
 - **CLIP only chooses among the labels it is given**, and similar categories (for example sandal and flip-flop) can be confused. Treat low confidence as a guess.
-- **The car catalog is small and unverified.** Only 16 cars have specs and prices, 147 have a name only, and none has been checked against a manufacturer's website yet. Specs and prices come from public third-party pages that disagree with each other, change often, and differ by city. Do not use them to make a purchase decision.
+- **Car data is incomplete.** Only 16 cars have detailed variants and prices. Manufacturer links confirm selected engine sizes only. Prices may be outdated.
 - **Car matching is approximate.** CLIP was not trained to tell apart similar car models or generations, so look-alike cars and facelifts get confused. The names of the name-only cars come from my own knowledge, so some may no longer be on sale and recent launches may be missing.
 - **Single-node, local cluster.** There is no authentication, TLS, autoscaling or persistent storage, and the public link depends on a temporary tunnel.
 
@@ -372,7 +402,7 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 - **One service per model** instead of one big app: independent images and limits, and a failing model cannot take down the others.
 - **A shared base image** keeps the heavy PyTorch layer stored once and speeds up rebuilds.
-- **Chronological split and train-only normalization** for the forecasting data, to avoid leaking information from the test period. A naive baseline is reported so the models' numbers have context.
+- **Chronological split and train-only normalization** for the forecasting data, to avoid leaking information from the test period. Two simple baselines are reported so the models' numbers have context.
 - **Custom model vs pretrained model, compared honestly.** The from-scratch CNN scores 91% on its own dataset yet fails on real photos; pretrained models handle real photos. Seeing that gap was the main lesson of the image part.
 - **Hybrid CNN + transformer pipeline** instead of a single model: the CNN narrows the options and the transformer re-scores them with text labels the user can control.
 - **Local images and `IfNotPresent`** so the cluster never needs to pull project images from the internet.
@@ -383,25 +413,21 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - Horizontal Pod Autoscaler (HPA) and load testing
 - Experiment tracking with MLflow
 - Monitoring with Prometheus and Grafana
-- Replace the synthetic sales series with a real dataset and compare the models again
-- Fine-tune the sentiment model on product reviews
-- CI pipeline to build and test the images on every push
 - Authentication and rate limiting before any public deployment
 - Verify every catalog entry against the manufacturer's website, then add specs for the remaining cars (best-sellers first) and for electric versions
-- Precompute CLIP's text embeddings at startup so a large catalog stays fast
 - Train a small classifier on CLIP image features using labelled car photos, to tell similar models and generations apart better
 
 ## Author and license
 
 Built by **Ritik Sharma** ([@Ritik0835](https://github.com/Ritik0835)) as an AI/ML internship project.
 
-Released under the MIT License. Add a `LICENSE` file to the repository root to make it official.
+The code uses the [MIT License](LICENSE). Model checkpoints, datasets and external photos retain their respective licenses.
 
 ### Acknowledgements
 
 - [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist) by Zalando Research
-- [IMDB reviews dataset](https://huggingface.co/datasets/stanfordnlp/imdb) (Maas et al.)
-- [DistilBERT](https://huggingface.co/distilbert-base-uncased) by Hugging Face
+- [Sentiment Labelled Sentences](https://doi.org/10.24432/C57604), D. Kotzias (2015), UCI Machine Learning Repository, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Amazon subset deduplicated and split for evaluation.
+- [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased-finetuned-sst-2-english) by Hugging Face
 - [ResNet](https://pytorch.org/vision/stable/models/resnet.html) weights from torchvision, trained on ImageNet
 - [CLIP](https://huggingface.co/openai/clip-vit-base-patch32) by OpenAI
 - Car specifications and prices in the catalog were compiled from public third-party and manufacturer web pages. They are not official data and may be out of date.

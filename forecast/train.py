@@ -1,12 +1,13 @@
+import argparse
 import json
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import torch
 import torch.nn as nn
-from data import get_data
+from data import RETAIL, get_data
+from evaluation import HORIZONS, evaluate, rollout
 from model import SeqModel
 
 EPOCHS = 30
@@ -32,42 +33,46 @@ def train_model(kind, loader):
     return model
 
 
-def metrics(pred, true):
-    err = pred - true
-    return {"mae": float(np.abs(err).mean()), "rmse": float(np.sqrt((err ** 2).mean()))}
-
-
 def main():
-    loader, Xte, yte, mean, std = get_data(window=WINDOW)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--csv", default=RETAIL, help="Daily date,sales file (GBP)")
+    args = parser.parse_args()
+    loader, Xte, yte, mean, std = get_data(window=WINDOW, path=args.csv)
     true = yte.numpy().ravel() * std + mean
-    preds, results = {}, {}
-
+    predictors = {
+        "last": lambda x: x[:, -1, :],
+        "weekly": lambda x: x[:, -7, :],
+    }
     for kind in ("rnn", "lstm"):
         model = train_model(kind, loader)
         model.eval()
-        with torch.no_grad():
-            preds[kind] = model(Xte).numpy().ravel() * std + mean
-        results[kind] = metrics(preds[kind], true)
+        predictors[kind] = lambda x, m=model: m(x).clamp_min(-mean / std)
         torch.save(model.state_dict(), f"forecast/{kind}.pt")
 
-    naive = Xte[:, -1, 0].numpy() * std + mean   # yesterday's value
-    results["naive"] = metrics(naive, true)
+    preds, results = {}, {}
+    print("\nmodel    days    count     MAE    RMSE")
+    for name, predict in predictors.items():
+        forecast = rollout(predict, Xte, max(HORIZONS))
+        preds[name] = forecast[:, 0].numpy() * std + mean
+        results[name] = evaluate(forecast, yte, std)
+        for h, m in results[name].items():
+            print(f"{name:7} {h:5} {m['count']:8} {m['mae']:7.2f} {m['rmse']:7.2f}")
 
-    print("\nmodel  |   MAE  |  RMSE")
-    for name, m in results.items():
-        print(f"{name:6} | {m['mae']:6.2f} | {m['rmse']:6.2f}")
+    with open("forecast/metrics.json", "w") as f:
+        json.dump(results, f, indent=2)
+        f.write("\n")
 
     with open("forecast/meta.json", "w") as f:
         json.dump({"mean": mean, "std": std, "window": WINDOW}, f)
 
-    n = 100
+    n = len(true)
     plt.figure(figsize=(10, 4))
     plt.plot(true[:n], label="actual", color="black")
     plt.plot(preds["rnn"][:n], label="RNN")
     plt.plot(preds["lstm"][:n], label="LSTM")
-    plt.title("Sales forecast on test data (first 100 days)")
+    plt.title("Next-day gross sales forecasts (held-out days)")
     plt.xlabel("day")
-    plt.ylabel("sales")
+    plt.ylabel("Gross sales (£)")
     plt.legend()
     plt.tight_layout()
     plt.savefig("forecast/comparison.png", dpi=120)

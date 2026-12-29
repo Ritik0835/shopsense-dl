@@ -1,44 +1,54 @@
+import argparse
+import json
+from pathlib import Path
+
 import torch
-from data import MODEL, get_loaders
 from transformers import AutoModelForSequenceClassification
 
-EPOCHS = 2
+from data import MODEL, get_loaders
 
 
+@torch.inference_mode()
 def evaluate(model, loader):
     model.eval()
-    correct = total = 0
-    with torch.no_grad():
-        for batch in loader:
-            logits = model(input_ids=batch["input_ids"],
-                           attention_mask=batch["attention_mask"]).logits
-            correct += (logits.argmax(1) == batch["label"]).sum().item()
-            total += batch["label"].size(0)
-    return correct / total
+    counts = torch.zeros(2, 2, dtype=torch.long)
+    for batch in loader:
+        actual = batch.pop("labels")
+        predicted = model(**batch).logits.argmax(1)
+        counts += torch.bincount(actual * 2 + predicted, minlength=4).view(2, 2)
+    return {"accuracy": counts.trace().item() / counts.sum().item(),
+            "confusion_matrix": counts.tolist()}
 
 
 def main():
-    train_loader, test_loader, tok = get_loaders()
-    model = AutoModelForSequenceClassification.from_pretrained(MODEL, num_labels=2)
-    opt = torch.optim.AdamW(model.parameters(), lr=5e-5)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--checkpoint", default=MODEL, help="SST-2 checkpoint or local copy")
+    args = parser.parse_args()
+    torch.manual_seed(42)
+    train, test, tok = get_loaders(args.checkpoint)
+    model = AutoModelForSequenceClassification.from_pretrained(args.checkpoint)
+    results = {"training_examples": len(train.dataset), "test_examples": len(test.dataset),
+               "before": evaluate(model, test)}
+    print(results)
 
-    for epoch in range(1, EPOCHS + 1):
-        model.train()
-        for step, batch in enumerate(train_loader, 1):
-            opt.zero_grad()
-            out = model(input_ids=batch["input_ids"],
-                        attention_mask=batch["attention_mask"],
-                        labels=batch["label"])
-            out.loss.backward()
-            opt.step()
-            if step % 20 == 0:
-                print(f"epoch {epoch} | step {step}/{len(train_loader)} | loss {out.loss.item():.4f}")
-        acc = evaluate(model, test_loader)
-        print(f"epoch {epoch} | test_acc {acc:.4f}")
+    # One fixed epoch. Adapt the last transformer block and classification head on CPU.
+    model.distilbert.requires_grad_(False)
+    model.distilbert.transformer.layer[-1].requires_grad_(True)
+    opt = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=2e-5)
+    model.train()
+    for step, batch in enumerate(train, 1):
+        opt.zero_grad()
+        loss = model(**batch).loss
+        loss.backward()
+        opt.step()
+        if step % 10 == 0:
+            print(f"step {step}/{len(train)} | loss {loss.item():.4f}")
 
+    results["after"] = evaluate(model, test)
+    print(results)
     model.save_pretrained("sentiment/model")
     tok.save_pretrained("sentiment/model")
-    print("saved sentiment/model")
+    Path("sentiment/metrics.json").write_text(json.dumps(results, indent=2) + "\n")
 
 
 if __name__ == "__main__":

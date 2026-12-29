@@ -1,5 +1,5 @@
 FROM shopsense-base
-RUN pip install --no-cache-dir transformers
+RUN pip install --no-cache-dir "transformers>=4.50,<6"
 COPY app.py ./
 COPY model/ ./model/
 EXPOSE 8000

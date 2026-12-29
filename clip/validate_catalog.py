@@ -14,15 +14,34 @@ VARIANT_REQUIRED = ["name", "engine", "cc", "power", "torque", "gearbox", "price
 problems = []
 warnings = []
 seen = set()
-full = name_only = 0
+prompts = set()
+full = name_only = engine_only = 0
 for c in cars:
     cid = c.get("id", "<no id>")
     if cid in seen:
         problems.append(f"{cid}: duplicate id")
     seen.add(cid)
+    prompt = " ".join(c.get("prompt", c.get("label", "")).casefold().split())
+    if not prompt or prompt in prompts:
+        problems.append(f"{cid}: missing or duplicate recognition prompt")
+    prompts.add(prompt)
+    engine = c.get("manufacturer_engine")
+    if engine is not None:
+        sizes = engine.get("cc", [])
+        if not sizes or any(type(cc) is not int or cc <= 0 for cc in sizes):
+            problems.append(f"{cid}: invalid manufacturer displacement")
+        if not engine.get("url", "").startswith("https://"):
+            problems.append(f"{cid}: missing manufacturer source")
+        if any(v.get("cc") not in sizes for v in c.get("variants", [])):
+            problems.append(f"{cid}: variant displacement differs from manufacturer")
 
-    if c.get("status") == "name_only":
-        name_only += 1
+    if c.get("status") in {"name_only", "engine_only"}:
+        if c["status"] == "engine_only":
+            engine_only += 1
+            if not engine:
+                problems.append(f"{cid}: missing manufacturer engine data")
+        else:
+            name_only += 1
         for key in REQUIRED_NAME_ONLY:
             if key not in c:
                 problems.append(f"{cid}: missing '{key}'")
@@ -57,7 +76,7 @@ for c in cars:
                 warnings.append(f"{cid}: variant '{vname}' {key} not confirmed")
 
 verified = sum(1 for c in cars if c.get("verified"))
-print(f"{len(cars)} cars: {full} with specs, {name_only} name-only, {verified} verified")
+print(f"{len(cars)} cars: {full} with specs, {engine_only} engine-only, {name_only} name-only, {verified} verified")
 if warnings:
     print(f"{len(warnings)} gaps to fill in the cars with specs")
     for w in warnings:

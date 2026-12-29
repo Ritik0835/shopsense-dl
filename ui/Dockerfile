@@ -1,2 +1,2 @@
 FROM nginx:alpine
-COPY index.html /usr/share/nginx/html/index.html
+COPY --chmod=644 index.html style.css app.js reviews.csv /usr/share/nginx/html/

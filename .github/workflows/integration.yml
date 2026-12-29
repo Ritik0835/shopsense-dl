@@ -1,0 +1,55 @@
+name: ShopSense integration
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'compose.yaml'
+      - 'k8s/**'
+      - 'compose.nginx.conf'
+      - 'scripts/smoke.py'
+      - 'scripts/deploy-kind.sh'
+      - '.github/workflows/integration.yml'
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: "2"
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare CPU models
+        run: |
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+          python forecast/train.py
+          python sentiment/train.py
+          python resnet/download.py
+          python clip/download.py
+      - name: Build and start all five services
+        run: |
+          docker build -t shopsense-base ./base
+          docker compose up --build --wait --wait-timeout 300
+      - name: Exercise models through NGINX
+        run: python scripts/smoke.py
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down
+      - name: Deploy the same images on a local Kubernetes cluster
+        run: |
+          kind create cluster --name shopsense --config k8s/kind/cluster.yaml
+          kind load docker-image --name shopsense shopsense-{forecast,clip,sentiment,resnet,ui}:latest
+          bash scripts/deploy-kind.sh
+          python scripts/smoke.py
+      - name: Diagnose cluster failures
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl get events --sort-by=.metadata.creationTimestamp | tail -40

@@ -1,0 +1,30 @@
+name: ShopSense checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install fastapi httpx python-multipart numpy pandas pillow
+      - name: Check services and catalog without downloading model weights
+        run: |
+          python -m compileall -q base clip forecast resnet sentiment
+          python clip/validate_catalog.py
+          python -m unittest discover -s tests -v
+      - name: Check dashboard and container configuration
+        run: |
+          node --check ui/app.js
+          docker build -t shopsense-ui ./ui
+          if test -f compose.yaml; then docker compose config --quiet; fi

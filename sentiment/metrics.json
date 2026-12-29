@@ -1,0 +1,30 @@
+{
+  "training_examples": 787,
+  "test_examples": 200,
+  "before": {
+    "accuracy": 0.91,
+    "confusion_matrix": [
+      [
+        92,
+        8
+      ],
+      [
+        10,
+        90
+      ]
+    ]
+  },
+  "after": {
+    "accuracy": 0.91,
+    "confusion_matrix": [
+      [
+        91,
+        9
+      ],
+      [
+        9,
+        91
+      ]
+    ]
+  }
+}
