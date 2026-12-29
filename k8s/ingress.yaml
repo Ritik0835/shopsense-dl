@@ -11,13 +11,6 @@ spec:
   rules:
     - http:
         paths:
-          - path: /cnn(/|$)(.*)
-            pathType: ImplementationSpecific
-            backend:
-              service:
-                name: cnn
-                port:
-                  number: 80
           - path: /forecast(/|$)(.*)
             pathType: ImplementationSpecific
             backend:

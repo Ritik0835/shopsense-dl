@@ -16,6 +16,11 @@ spec:
         - name: clip
           image: shopsense-clip:latest
           imagePullPolicy: IfNotPresent
+          env:
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: HF_HUB_OFFLINE
+              value: "1"
           ports:
             - containerPort: 8000
           resources:
