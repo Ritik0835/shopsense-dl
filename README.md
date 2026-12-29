@@ -47,28 +47,14 @@ Every model type in the brief is used, each for a task it suits:
 
 ## Demo
 
-**Car Finder (India)**
+![ShopSense forecast dashboard with both models](docs/dashboard/forecast.png)
 
-![Car Finder](docs/car-finder.png)
-
-**Photo recognition: CNN + transformer**
-
-![Photo recognition](docs/recognition.png)
-
-**Sales forecast (LSTM)**
-
-![Sales forecast](docs/forecast.png)
-
-**Review sentiment**
-
-![Positive review](docs/review-positive.png)
-
-![Negative review](docs/review-negative.png)
+[Mobile layout](docs/dashboard/mobile.png) · [Earlier demo screenshots](docs/)
 
 The demo page is served by the cluster itself at `http://localhost:8080/`:
 
 - **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
-- **Sales forecast:** paste 30 daily sales values (or click "Fill example data"), choose RNN or LSTM, and get a 1 to 14 day forecast.
+- **Sales forecast:** start with the example or enter 30 daily sales values. Run either model or compare both over 1 to 14 days. Inspect the chart by hovering, touching or using the arrow keys. Download daily predictions as CSV.
 - **Review sentiment:** type a review and get positive or negative with a confidence score.
 - **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
 
@@ -182,7 +168,7 @@ How reliable is it? With one car in the catalog the match percentage is meaningl
 | Services | FastAPI, Uvicorn, Pydantic |
 | Packaging | Docker (shared base image, one image per service) |
 | Orchestration | Kubernetes (kind), NGINX Ingress Controller |
-| Frontend | Single-file HTML, CSS and JavaScript served by NGINX |
+| Frontend | HTML, CSS and vanilla JavaScript with an interactive SVG chart served by NGINX |
 | Workflow | Git with one branch per feature and Conventional Commits |
 
 ## Repository structure

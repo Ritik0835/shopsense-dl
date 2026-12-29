@@ -1,0 +1,410 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #142f2d;
+  --gray: #596d6a;
+  --line: #dce5e1;
+  --green: #00765e;
+  --lstm: #6953cc;
+  --rnn: #c85a13;
+}
+body {
+  margin: 0;
+  background: #f4f7f5;
+  color: var(--ink);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+.shell {
+  width: min(1180px, 94%);
+  margin: auto;
+}
+header {
+  background: #103530;
+  color: white;
+}
+header .shell,
+header strong,
+nav,
+nav a,
+.row,
+#legend,
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header .shell,
+.row {
+  justify-content: space-between;
+}
+header strong {
+  font-size: 22px;
+  letter-spacing: -0.8px;
+}
+nav {
+  gap: 25px;
+}
+nav a {
+  text-decoration: none;
+  font-weight: 550;
+  color: #d2dfdc;
+  padding: 24px 2px 21px;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+}
+nav a:hover,
+nav a[aria-current] {
+  color: #c4f782;
+  border-color: currentColor;
+}
+nav svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+details {
+  position: relative;
+  font-size: 13px;
+}
+summary {
+  cursor: pointer;
+}
+summary::marker {
+  color: #fbc76a;
+}
+.online::marker {
+  color: #c4f782;
+}
+details .card {
+  position: absolute;
+  right: 0;
+  top: 32px;
+  width: 230px;
+  color: var(--ink);
+  z-index: 3;
+  box-shadow: 0 8px 30px #1233;
+  line-height: 2;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(30px, 3vw, 38px);
+  letter-spacing: -1.5px;
+  margin-top: 32px;
+}
+h2 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+p {
+  color: var(--gray);
+  margin: 4px 0 24px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+#forecast .layout {
+  grid-template-columns: minmax(0, 2.2fr) minmax(320px, 1fr);
+  align-items: stretch;
+}
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  min-width: 0;
+  box-shadow: 0 2px 4px #10353006;
+  overflow-wrap: anywhere;
+}
+main {
+  padding-bottom: 50px;
+}
+fieldset {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+input,
+textarea,
+select {
+  border-radius: 8px;
+  border: 1px solid #cbd8d3;
+  padding: 9px 11px;
+  background: white;
+  display: block;
+  width: 100%;
+  font-size: 14px;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+label,
+.row:has(label) {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+.row:has(label) {
+  display: flex;
+}
+.row label,
+.row:first-child {
+  margin: 0;
+}
+button {
+  background: none;
+  border: 0;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 4px 0;
+}
+button:hover {
+  text-decoration: underline;
+}
+.primary {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  background: var(--green);
+  color: white;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.primary:hover {
+  background: #005946;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+small,
+.tag,
+[role="status"],
+#legend {
+  display: block;
+  color: var(--gray);
+  font-size: 13px;
+  margin-top: 7px;
+}
+[role="status"]:empty {
+  margin: 0;
+}
+.bad {
+  color: #a33b12;
+}
+#source {
+  background: #ebf6f1;
+  color: #126650;
+  border-radius: 6px;
+  padding: 4px 9px;
+  margin: 0;
+  font-weight: 550;
+}
+#stats {
+  display: flex;
+  gap: 5%;
+  margin: 26px 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+#stats div {
+  font-size: clamp(20px, 2.2vw, 30px);
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+#stats small {
+  letter-spacing: 0;
+  font-weight: 500;
+  margin: 0;
+}
+#chart {
+  position: relative;
+  height: 290px;
+  touch-action: pan-y;
+}
+#chart svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#chart text {
+  font: 12px system-ui;
+  fill: var(--gray);
+}
+#tip {
+  position: absolute;
+  top: 8px;
+  pointer-events: none;
+  white-space: pre-line;
+  padding: 9px 12px;
+  background: var(--ink);
+  color: white;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#legend {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 14px;
+}
+#legend i {
+  width: 19px;
+  border-top: 3px solid;
+}
+.tablewrap {
+  overflow: auto;
+  margin: 14px 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  background: #f4f7f5;
+  color: var(--gray);
+}
+.upload label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  text-align: center;
+  min-height: 170px;
+  border: 2px dashed #9abbaf;
+  border-radius: 12px;
+  padding: 16px;
+  color: var(--green);
+  background: #f4faf7;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.upload img {
+  max-width: 100%;
+  max-height: 210px;
+}
+.upload label:focus-within,
+.upload label:hover {
+  outline: 2px solid var(--green);
+}
+progress {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--green);
+}
+.scores,
+.carcard {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.scores .row {
+  margin-top: 12px;
+}
+.price {
+  font-weight: 600;
+  margin: 10px 0;
+}
+@media (max-width: 930px) {
+  header .shell {
+    flex-wrap: wrap;
+    padding-top: 14px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  nav a {
+    padding: 9px 0;
+    font-size: 13px;
+  }
+  .layout,
+  #forecast .layout {
+    grid-template-columns: 100%;
+  }
+  #chart {
+    height: 245px;
+  }
+  h1 {
+    margin-top: 19px;
+  }
+  .card {
+    padding: 17px;
+  }
+}
+@media (max-width: 560px) {
+  nav a {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 3px;
+  }
+  #stats {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #stats small,
+  #legend {
+    font-size: 12px;
+  }
+  #legend {
+    gap: 9px;
+  }
+  #legend span {
+    gap: 4px;
+  }
+  #chart {
+    height: 215px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
