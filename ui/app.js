@@ -322,6 +322,38 @@ function inr(n) {
   return "\u20B9" + Number((n / 100000).toFixed(2)) + " lakh";
 }
 
+call("/clip/makes")
+  .then(({ makes }) => {
+    for (const make of makes) $("make").append(new Option(make, make));
+  })
+  .catch(() => {
+    $("make").disabled = true;
+  });
+
+function comparison(matches) {
+  const wrap = el("div", null, "tablewrap");
+  const table = el("table");
+  table.setAttribute("aria-label", "Compare catalog matches");
+  function row(label, format) {
+    const tr = el("tr");
+    tr.append(el("th", label));
+    for (const match of matches) tr.append(el("td", format(match.car, match) || "Not listed"));
+    table.append(tr);
+  }
+  row("Model", (c) => c.make + " " + c.model);
+  row("Relative score", (_, m) => (m.confidence * 100).toFixed(1) + "%");
+  row("Body", (c) => c.body);
+  row("Engine (cc)", (c) =>
+    (c.manufacturer_engine?.cc || [...new Set(c.variants.map((v) => v.cc))]).join(" / "),
+  );
+  row("Gearbox", (c) => [...new Set(c.variants.map((v) => v.gearbox))].join(" / "));
+  row("Listed price", (c) =>
+    c.current_price ? inr(c.current_price.min_inr) + " – " + inr(c.current_price.max_inr) : null,
+  );
+  wrap.append(table);
+  return wrap;
+}
+
 function carCard(match, rank) {
   const car = match.car;
   const card = el("div", null, "carcard");
@@ -341,6 +373,13 @@ function carCard(match, rank) {
   );
   card.appendChild(el("div", [car.generation, car.years, car.body].filter(Boolean).join(", "), "tag"));
 
+  if (car.manufacturer_engine) {
+    const link = el("a", "Manufacturer engine size · " + car.manufacturer_engine.cc.join(" / ") + " cc");
+    link.href = car.manufacturer_engine.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    card.append(link);
+  }
   const p = car.current_price;
   if (p && p.min_inr > 0) {
     card.appendChild(
@@ -399,12 +438,12 @@ function carCard(match, rank) {
     card.appendChild(wrap);
   }
   if (!car.variants || !car.variants.length) {
-    card.appendChild(el("div", "Specs and prices for this car are not in the catalog yet.", "tag"));
+    card.appendChild(el("div", "Detailed variants and prices are unavailable.", "tag"));
   } else if (!car.verified) {
     card.appendChild(el("div", "Unverified data: check the manufacturer's website.", "bad"));
   }
   if (p && p.note) card.appendChild(el("div", "Price note: " + p.note, "tag"));
-  if (car.source) card.appendChild(el("div", "Source: " + car.source, "tag"));
+  if (car.source && car.variants.length) card.appendChild(el("div", "Source: " + car.source, "tag"));
   return card;
 }
 const RETAIL = [
@@ -553,6 +592,7 @@ for (const id of ["photo", "cars"]) {
     body.append("file", file, "image.jpg");
     const out = section.querySelector("article");
     if (id === "cars") {
+      if ($("make").value) body.append("make", $("make").value);
       const result = await call("/clip/cars", body);
       if (!result.matches.length) return out.replaceChildren(el("p", result.message));
       out.replaceChildren(
@@ -563,7 +603,25 @@ for (const id of ["photo", "cars"]) {
         ),
         el("small", "Relative scores across " + result.catalog_size + " catalog cars."),
       );
-      result.matches.forEach((match, i) => out.append(carCard(match, i + 1)));
+      if (result.uncertain)
+        out.append(
+          el("div", (result.reasons || []).join(" ") + " Try another angle or check the make.", "bad"),
+        );
+      out.append(
+        comparison(result.matches),
+        el(
+          "small",
+          "Scores rank candidates, not the probability of a correct ID. Check prices and variants with the manufacturer.",
+        ),
+      );
+      result.matches.forEach((match, i) => {
+        const details = el("details");
+        details.append(
+          el("summary", match.car.make + " " + match.car.model + " · Details and sources"),
+          carCard(match, i + 1),
+        );
+        out.append(details);
+      });
     } else {
       const cnn = await call("/resnet/predict", body);
       const guesses = cnn.results.map((r) => r.label.replace(/,/g, " "));

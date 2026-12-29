@@ -436,3 +436,23 @@ progress {
 #reviews .scores .row:nth-of-type(2) + progress {
   accent-color: #c85a13;
 }
+#cars article details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+#cars article summary,
+#cars article a {
+  color: var(--green);
+  font-weight: 600;
+}
+#cars article summary::marker {
+  color: var(--green);
+}
+#cars .tablewrap td {
+  min-width: 115px;
+  overflow-wrap: normal;
+}
+#cars .tablewrap th {
+  min-width: 95px;
+}

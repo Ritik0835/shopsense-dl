@@ -85,33 +85,44 @@ def classify(file: UploadFile = File(...), labels: str = Form("")):
     ]}
 
 
+@app.get("/makes")
+def makes():
+    return {"makes": sorted({car["make"] for car in CATALOG})}
+
+
 @app.post("/cars")
-def cars(file: UploadFile = File(...)):
+def cars(file: UploadFile = File(...), make: str = Form("")):
     n = len(CATALOG)
     if n == 0:
         raise HTTPException(status_code=503, detail="The car catalog is empty")
+    make = make.strip()
+    if make and make not in makes()["makes"]:
+        raise HTTPException(400, "Choose a make from the catalog.")
     img = read_image(file)
+    pixels = processor.image_processor(img, return_tensors="pt")["pixel_values"]
+    return rank_cars(car_logits(pixels)[0], make)
 
-    pixel_values = processor.image_processor(img, return_tensors="pt")["pixel_values"]
-    logits = car_logits(pixel_values)[0]
 
-    # if a non-car prompt wins, this photo is probably not a car at all
-    if int(logits.softmax(dim=0).argmax()) >= n:
+def rank_cars(logits, make=""):
+    n = len(CATALOG)
+    if int(logits.argmax()) >= n:
         return {"matches": [], "catalog_size": n,
-                "message": "This does not look like a car from the catalog."}
+                "message": "No clear catalog car. Try an exterior photo with one car in view."}
 
-    car_probs = logits[:n].softmax(dim=0)
-    top = car_probs.topk(min(3, n))
-    matches = [
-        {"confidence": round(float(p), 4), "car": CATALOG[int(i)]}
-        for p, i in zip(top.values, top.indices)
-    ]
-    uncertain = False
-    if n > 1:
-        # with hundreds of look-alike cars the probabilities are naturally lower and closer,
-        # so the "not sure" thresholds shrink as the catalog grows
-        min_conf = max(0.15, min(0.5, 5.0 / n))
-        min_margin = max(0.03, min(0.15, 2.0 / n))
-        margin = matches[0]["confidence"] - matches[1]["confidence"]
-        uncertain = matches[0]["confidence"] < min_conf or margin < min_margin
-    return {"matches": matches, "uncertain": uncertain, "catalog_size": n}
+    # Keep scores relative to the full catalog. A make hint must not inflate confidence.
+    probs = logits[:n].softmax(dim=0)
+    indices = [i for i, car in enumerate(CATALOG) if not make or car["make"] == make]
+    ranked = probs[indices].topk(min(3, len(indices)))
+    matches = [{"confidence": round(float(p), 4), "car": CATALOG[indices[int(i)]]}
+               for p, i in zip(ranked.values, ranked.indices)]
+    reasons = []
+    if make and CATALOG[int(probs.argmax())]["make"] != make:
+        reasons.append("The strongest visual match is a different make.")
+    if n == 1 or float(ranked.values[0]) < max(0.15, min(0.5, 5.0 / n)):
+        reasons.append("The leading match has limited support.")
+    if len(matches) > 1:
+        margin = float(ranked.values[0] - ranked.values[1])
+        if margin < max(0.03, min(0.15, 2.0 / n)):
+            reasons.append("The first two cars have very similar scores.")
+    return {"matches": matches, "uncertain": bool(reasons), "reasons": reasons,
+            "catalog_size": n}

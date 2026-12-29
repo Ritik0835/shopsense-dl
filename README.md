@@ -162,10 +162,11 @@ The Car Finder answers "which car is this, and what are its specs?" for cars sol
 | Catalog status | Count |
 |---|---|
 | Cars with specs, prices and sources | 16 |
-| Cars added by name only (recognized, specs not added yet) | 147 |
-| Entries verified against the manufacturer's website | 0 |
+| Engine displacement only | 4 |
+| Name and body only | 143 |
+| Fully verified entries | 0 |
 
-Every entry is marked `"verified": false` until it has been compared with the manufacturer's India website, and the page shows an "Unverified data" warning on those. Price and spec numbers differ between websites and change often (price hikes, new variants, facelifts), so every entry keeps its source and the date it was checked. Prices are ex-showroom and vary by city.
+The dashboard compares up to three candidates and shows available variants and sources under each model. Engine displacement was checked against Maruti Suzuki's India pages for Swift, Alto K10, S-Presso, Wagon R, Celerio, Dzire, Eeco and Ertiga. Each `manufacturer_engine` field links to the corresponding source. These checks cover displacement only. Confirm prices and exact variants independently.
 
 To add a car, copy an existing entry in `clip/catalog.json`, fill in the fields from the manufacturer's page, and run:
 
@@ -175,7 +176,18 @@ python clip/validate_catalog.py clip/catalog.json
 
 The validator checks that every entry has the required fields and flags missing or zero values. Cars added by name only use `"status": "name_only"` and need only a few fields.
 
-How reliable is it? With one car in the catalog the match percentage is meaningless, and with hundreds of look-alike cars it is lower and closer between candidates, so the "not sure" thresholds shrink as the catalog grows. Cars of the same size and brand (for example Swift, Baleno and Dzire) and facelifts of one generation are the usual mistakes. Treat the top 3 list as a shortlist, not a final answer.
+#### Car Finder evaluation
+
+| Input | Correct first match | Correct within top 3 | Uncertain |
+|---|---:|---:|---:|
+| Photo alone | 16/44 (36.4%) | 25/44 (56.8%) | 8 |
+| Photo with correct make supplied | 22/44 (50.0%) | 34/44 (77.3%) | 20 |
+
+This preliminary check uses [44 Wikimedia Commons exterior photos](clip/car_photos.csv) covering 25 catalog model families. Labels come from filenames and vehicle articles. Images can show different markets, trims and generations. The sample is uneven, with multiple views of some cars. It includes no negative examples. Neither mode rejected any of these photos. These numbers do not measure exact generation recognition or general accuracy on Indian street photos.
+
+The optional make restricts the shortlist after scoring. Scores remain relative to the full catalog. A wrong hint can exclude the correct model. The service warns about weak matches, near ties and conflicting makes. These rules are heuristic and can miss confident errors. Always check the shortlist.
+
+To repeat the evaluation, place the referenced photos in `data/cars/` under the manifest filenames, subject to the source terms. Only links and labels are included. After downloading CLIP weights, run `python -m clip.evaluate_cars clip/car_photos.csv data/cars` from the repository root. To use your own photos, supply a CSV with `filename,car_id` columns and a local photo directory.
 
 #### Car Finder inference speed
 
@@ -229,7 +241,8 @@ All requests go through the ingress at `http://localhost:8080`. Every service al
 |---|---|---|---|
 | resnet | `POST /resnet/predict` | image file (`file`) | top 5 ImageNet labels with confidences |
 | clip | `POST /clip/classify` | image file (`file`), optional `labels` (comma separated, 2 to 50) | top matches among the labels |
-| clip | `POST /clip/cars` | image file (`file`) | top 3 catalog cars with specs and prices, a `uncertain` flag, or a message if the photo is not a catalog car |
+| clip | `GET /clip/makes` | none | supported make names |
+| clip | `POST /clip/cars` | image file (`file`), optional `make` from the list | top 3 catalog cars with specs and prices, an `uncertain` flag and `reasons`, or a message if the photo is not a catalog car |
 | forecast | `POST /forecast/forecast` | JSON: `history` (30 numbers), `model` (`rnn` or `lstm`), `days` (1 to 14) | list of forecast values |
 | sentiment | `POST /sentiment/sentiment` | JSON: `text` | `positive` or `negative` with confidence |
 | sentiment | `POST /sentiment/batch` | multipart `file` with a UTF-8 CSV | positive and negative counts plus reviews in input order |
@@ -391,7 +404,7 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 - **The Fashion-MNIST CNN only knows 10 classes** and cannot answer "none of these", so it forces every image into one of them. It was trained on tiny, clean, grayscale dataset images and performs poorly on real photos. This is why the demo uses pretrained models for recognition.
 - **ResNet18 has a fixed 1,000-class vocabulary** and no exact label for many everyday items (for example "plastic chair"). Its top-5 list is a guide, not a guarantee.
 - **CLIP only chooses among the labels it is given**, and similar categories (for example sandal and flip-flop) can be confused. Treat low confidence as a guess.
-- **The car catalog is small and unverified.** Only 16 cars have specs and prices, 147 have a name only, and none has been checked against a manufacturer's website yet. Specs and prices come from public third-party pages that disagree with each other, change often, and differ by city. Do not use them to make a purchase decision.
+- **Car data is incomplete.** Only 16 cars have detailed variants and prices. Manufacturer links confirm selected engine sizes only. Prices may be outdated.
 - **Car matching is approximate.** CLIP was not trained to tell apart similar car models or generations, so look-alike cars and facelifts get confused. The names of the name-only cars come from my own knowledge, so some may no longer be on sale and recent launches may be missing.
 - **Single-node, local cluster.** There is no authentication, TLS, autoscaling or persistent storage, and the public link depends on a temporary tunnel.
 

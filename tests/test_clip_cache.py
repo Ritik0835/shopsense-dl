@@ -41,3 +41,26 @@ class CatalogCacheTests(unittest.TestCase):
         self.assertEqual(other["matches"], [])
         model.get_text_features.assert_called_once()
         self.assertEqual(model.get_image_features.call_count, 2)
+
+    def test_make_hint_keeps_global_scores_and_warns_on_conflict(self):
+        with patch.dict(sys.modules, {"transformers": MagicMock()}):
+            from clip.app import CATALOG, rank_cars, app
+
+        logits = torch.zeros(len(CATALOG) + 1)
+        logits[0] = 10
+        logits[1] = 9
+        original = rank_cars(logits)
+        filtered = rank_cars(logits, CATALOG[1]["make"])
+        self.assertEqual(filtered["matches"][0], original["matches"][1])
+        self.assertTrue(filtered["uncertain"])
+        self.assertIn("different make", filtered["reasons"][0])
+        self.assertTrue(all(m["car"]["make"] == CATALOG[1]["make"] for m in filtered["matches"]))
+        logits[1] = 10
+        self.assertIn("similar scores", rank_cars(logits)["reasons"][0])
+        logits[-1] = 11
+        self.assertEqual(rank_cars(logits, CATALOG[0]["make"])["matches"], [])
+        with TestClient(app) as client:
+            makes = client.get("/makes").json()["makes"]
+            self.assertEqual(makes, sorted(set(c["make"] for c in CATALOG)))
+            response = client.post("/cars", data={"make": "Unknown"}, files={"file": ("test", b"x")})
+            self.assertEqual(response.status_code, 400)

@@ -1,6 +1,7 @@
 [
   {
     "id": "maruti-swift-4th-gen",
+    "manufacturer_engine": {"cc": [1197], "url": "https://www.marutisuzuki.com/arena/swift"},
     "label": "Maruti Suzuki Swift hatchback (2024 onwards)",
     "prompt": "Maruti Suzuki Swift hatchback",
     "make": "Maruti Suzuki",
@@ -580,7 +581,8 @@
   },
   {
     "id": "maruti-suzuki-alto-k10",
-    "status": "name_only",
+    "manufacturer_engine": {"cc": [998], "url": "https://www.marutisuzuki.com/arena/alto-k10"},
+    "status": "engine_only",
     "label": "Maruti Suzuki Alto K10 hatchback",
     "prompt": "Maruti Suzuki Alto K10 hatchback",
     "make": "Maruti Suzuki",
@@ -592,11 +594,12 @@
     "current_price": null,
     "variants": [],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Engine displacement from https://www.marutisuzuki.com/arena/alto-k10. Variants and prices pending."
   },
   {
     "id": "maruti-suzuki-s-presso",
-    "status": "name_only",
+    "manufacturer_engine": {"cc": [998], "url": "https://www.marutisuzuki.com/arena/s-presso"},
+    "status": "engine_only",
     "label": "Maruti Suzuki S-Presso hatchback",
     "prompt": "Maruti Suzuki S-Presso hatchback",
     "make": "Maruti Suzuki",
@@ -608,10 +611,11 @@
     "current_price": null,
     "variants": [],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Engine displacement from https://www.marutisuzuki.com/arena/s-presso. Variants and prices pending."
   },
   {
     "id": "maruti-suzuki-wagon-r",
+    "manufacturer_engine": {"cc": [998, 1197], "url": "https://www.marutisuzuki.com/arena/wagon-r"},
     "label": "Maruti Suzuki Wagon R tall-boy hatchback",
     "prompt": "Maruti Suzuki Wagon R tall-boy hatchback",
     "make": "Maruti Suzuki",
@@ -675,7 +679,8 @@
   },
   {
     "id": "maruti-suzuki-celerio",
-    "status": "name_only",
+    "manufacturer_engine": {"cc": [998], "url": "https://www.marutisuzuki.com/arena/celerio"},
+    "status": "engine_only",
     "label": "Maruti Suzuki Celerio hatchback",
     "prompt": "Maruti Suzuki Celerio hatchback",
     "make": "Maruti Suzuki",
@@ -687,10 +692,11 @@
     "current_price": null,
     "variants": [],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Engine displacement from https://www.marutisuzuki.com/arena/celerio. Variants and prices pending."
   },
   {
     "id": "maruti-suzuki-dzire",
+    "manufacturer_engine": {"cc": [1197], "url": "https://www.marutisuzuki.com/arena/dzire"},
     "label": "Maruti Suzuki Dzire compact sedan",
     "prompt": "Maruti Suzuki Dzire compact sedan",
     "make": "Maruti Suzuki",
@@ -734,7 +740,8 @@
   },
   {
     "id": "maruti-suzuki-eeco",
-    "status": "name_only",
+    "manufacturer_engine": {"cc": [1197], "url": "https://www.marutisuzuki.com/arena/eeco"},
+    "status": "engine_only",
     "label": "Maruti Suzuki Eeco van",
     "prompt": "Maruti Suzuki Eeco van",
     "make": "Maruti Suzuki",
@@ -746,10 +753,11 @@
     "current_price": null,
     "variants": [],
     "verified": false,
-    "source": "Name only, from my own knowledge of cars sold in India. No specs or price yet. Check that the car is still on sale and which generation looks like the photo."
+    "source": "Engine displacement from https://www.marutisuzuki.com/arena/eeco. Variants and prices pending."
   },
   {
     "id": "maruti-suzuki-ertiga",
+    "manufacturer_engine": {"cc": [1462], "url": "https://www.marutisuzuki.com/arena/ertiga"},
     "label": "Maruti Suzuki Ertiga 7-seater MPV",
     "prompt": "Maruti Suzuki Ertiga 7-seater MPV",
     "make": "Maruti Suzuki",
