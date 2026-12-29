@@ -342,11 +342,7 @@ Use a disposable local kind cluster. Stop Compose first to free port 8080. The f
 ```bash
 kind create cluster --name shopsense --config k8s/kind/cluster.yaml
 kind load docker-image --name shopsense shopsense-{forecast,clip,sentiment,resnet,ui}:latest
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.14.3/deploy/static/provider/kind/deploy.yaml
-kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=240s
-kubectl apply -f k8s/
-kubectl wait --for=condition=available deployment --all --timeout=300s
-kubectl get pods
+bash scripts/deploy-kind.sh
 python scripts/smoke.py
 ```
 

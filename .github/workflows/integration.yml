@@ -7,6 +7,7 @@ on:
       - 'k8s/**'
       - 'compose.nginx.conf'
       - 'scripts/smoke.py'
+      - 'scripts/deploy-kind.sh'
       - '.github/workflows/integration.yml'
 permissions:
   contents: read
@@ -45,11 +46,7 @@ jobs:
         run: |
           kind create cluster --name shopsense --config k8s/kind/cluster.yaml
           kind load docker-image --name shopsense shopsense-{forecast,clip,sentiment,resnet,ui}:latest
-          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.14.3/deploy/static/provider/kind/deploy.yaml
-          kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=240s
-          kubectl apply -f k8s/
-          kubectl wait --for=condition=available deployment --all --timeout=300s
-          curl -fsS --retry 12 --retry-delay 3 --retry-all-errors http://127.0.0.1:8080/clip/health
+          bash scripts/deploy-kind.sh
           python scripts/smoke.py
       - name: Diagnose cluster failures
         if: failure()
