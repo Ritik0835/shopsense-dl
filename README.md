@@ -1,6 +1,8 @@
 # ShopSense · Retail ML dashboard
 
-Compare daily sales forecasts with actual revenue, analyze product reviews in a CSV, identify products and shortlist cars from a photo. The dashboard connects to four CPU-based FastAPI services. Run it locally with [Docker Compose](#getting-started) or use the [kind deployment](#optional-kubernetes-deployment).
+Compare daily sales forecasts with actual revenue, analyze a CSV of reviews, and identify products or shortlist cars from a photo. Run the dashboard with [Docker Compose](#getting-started) or [Kubernetes on kind](#optional-kubernetes-deployment).
+
+**[Watch the 2-minute dashboard tour](docs/dashboard/walkthrough.mp4)** · [What the demo covers](#demo) · [Run ShopSense locally](#getting-started)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
@@ -28,7 +30,7 @@ Compare daily sales forecasts with actual revenue, analyze product reviews in a 
 
 ## Overview
 
-ShopSense imagines the AI "brain" of an online shop. It does four jobs:
+ShopSense uses four CPU-based services to answer common retail questions.
 
 | Job | What it does | Model |
 |---|---|---|
@@ -47,16 +49,22 @@ Every model type in the brief is used, each for a task it suits:
 
 ## Demo
 
-![ShopSense forecast dashboard with both models](docs/dashboard/forecast.png)
+[![Watch the ShopSense dashboard tour](docs/dashboard/forecast.png)](docs/dashboard/walkthrough.mp4)
 
-[Watch the forecast and review walkthrough](docs/dashboard/walkthrough.mp4) · [Mobile layout](docs/dashboard/mobile.png) · [Batch sentiment](docs/dashboard/reviews.png)
+**[Watch the captioned walkthrough (MP4)](docs/dashboard/walkthrough.mp4)** · [Mobile layout](docs/dashboard/mobile.png) · [CSV results](docs/dashboard/reviews.png)
 
-Open **http://127.0.0.1:8080/** after startup.
+This silent recording shows all four features running locally with Docker Compose. If GitHub shows a file page, choose **Download raw file** to play the MP4 locally.
 
-- **Photo recognition:** upload any photo. ResNet18 suggests its top 5 labels, then CLIP re-scores those labels (plus any extra labels you type) and gives its verdict.
-- **Sales forecast:** start with the example or enter 30 daily sales values. Run either model or compare both over 1 to 14 days. Inspect the chart by hovering, touching or using the arrow keys. Download daily predictions as CSV.
-- **Review sentiment:** analyze one review or upload a [sample CSV](ui/reviews.csv). The dashboard shows the positive and negative shares and lets you filter individual predictions.
-- **Car Finder (India):** upload a car photo and get the top 3 matches from the catalog, with engine, power, torque and ex-showroom price where the catalog has them.
+| Time | Chapter | What to try |
+|---|---|---|
+| 0:00 | Sales forecast | Change the forecast to 14 days, compare LSTM and RNN predictions against actual sales, then download the daily results. |
+| 0:31 | Review sentiment | Upload the [five sample reviews](ui/reviews.csv) and filter the predictions. Check review #4 to see why a confident prediction can still be wrong. |
+| 1:00 | Photo recognition | Add “Tata Nexon” as a candidate label and compare CLIP’s ranking with ResNet18’s suggestions. |
+| 1:22 | Car Finder | Use the same photo, select Tata and compare the top three matches. Expand a match to see the sources behind its specifications. |
+
+Why do the two photo results differ? Recognition compares a short list that includes the label you typed. Car Finder compares catalog entries, then filters by make. In this recording it ranks the Harrier first and the Nexon second. Treat the results as a shortlist.
+
+The video uses a [Tata Nexon photo](https://commons.wikimedia.org/wiki/File:Tata_Nexon_Blue_Dual_Tone.jpg) released into the public domain by Keithkberger.
 
 ## Architecture
 
@@ -292,7 +300,7 @@ Forecast inputs and outputs are daily gross amounts in GBP. Compare longer forec
 ### Prerequisites
 
 - Linux, macOS or WSL2 with Python 3.12
-- Docker with Compose v2.20 or later. Only the optional cluster needs [kind](https://kind.sigs.k8s.io/) and `kubectl`.
+- Docker with BuildKit and Compose v2.20 or later. Only the optional cluster needs [kind](https://kind.sigs.k8s.io/) and `kubectl`.
 - About 15 GB of free disk space and 8 GB of RAM (CPU only, no GPU needed)
 
 ### 1. Clone and set up the environment
@@ -300,10 +308,10 @@ Forecast inputs and outputs are daily gross amounts in GBP. Compare longer forec
 ```bash
 git clone https://github.com/Ritik0835/shopsense-dl.git
 cd shopsense-dl
-python -m venv .venv
-source .venv/bin/activate          # fish shell: source .venv/bin/activate.fish
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate          # In Fish use source .venv/bin/activate.fish
+python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
 ```
 
 Run `python -m unittest discover -s tests -v` from the repository root to check input handling without downloading trained weights.
@@ -331,7 +339,7 @@ docker compose ps
 python scripts/smoke.py
 ```
 
-Open **http://127.0.0.1:8080/**. The status menu should show four online APIs. The smoke test checks the dashboard assets, both forecasting models, single and batch sentiment, photo recognition, Car Finder and invalid image handling.
+Open [the local dashboard](http://127.0.0.1:8080/) on the computer running ShopSense. The status menu should show four online APIs. The smoke test checks the dashboard assets, both forecasting models, single and batch sentiment, photo recognition, Car Finder and invalid image handling.
 
 Use `docker compose logs --tail 60` to diagnose startup. If the port is occupied, set `export PORT=8081` in your shell and run `python scripts/smoke.py http://127.0.0.1:8081` against the new port. Rebuild the affected images after changing weights, metadata or the car catalog. Stop the stack with `docker compose down`.
 
@@ -380,12 +388,31 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 | Problem | Fix |
 |---|---|
+| Old dashboard after a Git pull | Check `docker ps` for the owner of port 8080. If it is `shopsense-control-plane`, update the kind deployment below. For Compose, run `docker compose up -d --build ui`. |
+| `COPY --chmod` requires BuildKit | Install Docker Buildx and check `docker buildx version` before rebuilding the UI. |
+| Smoke test cannot import `httpx` | Activate the project environment and run `python -m pip install -r requirements.txt`. |
+| CLIP or ResNet cannot import `base.image_input` | Rebuild `shopsense-base` from `./base`. Verify it with `docker run --rm shopsense-base python -c "from base.image_input import read_image"` before rebuilding the service. |
 | `localhost:8080` gives `Connection reset` or `404` | The ingress controller is not running, or no Ingress exists. Check `kubectl get pods -n ingress-nginx` and `kubectl get ingress` |
 | Ingress controller image cannot be pulled | Check registry connectivity and inspect the pinned image in the controller manifest. |
 | Pod in `ErrImagePull` for a project image | Load it into the cluster with `kind load docker-image ... --name shopsense` and make sure `imagePullPolicy: IfNotPresent` is set |
 | Pod `OOMKilled` | Close other heavy applications, or raise that Deployment's memory limit |
-| `address already in use` on port 8080 | Change `hostPort` in `k8s/kind/cluster.yaml` and recreate the cluster |
+| `address already in use` on port 8080 | For Compose, run `PORT=8081 docker compose up -d` and open `http://127.0.0.1:8081/` |
 | Docker build fails with `pull access denied for shopsense-base` | Build the base image first: `docker build -t shopsense-base ./base` |
+
+### Update a running kind deployment
+
+Docker and kind keep separate image stores. For example, to refresh the UI from a clean checkout, use a new image tag and verify it inside the cluster before changing the Deployment. Run this in Bash from the repository root.
+
+```bash
+tag=$(git rev-parse --short HEAD)
+docker build -t "shopsense-ui:$tag" ./ui &&
+  kind load docker-image "shopsense-ui:$tag" --name shopsense &&
+  docker exec shopsense-control-plane crictl inspecti "shopsense-ui:$tag" >/dev/null &&
+  kubectl --context kind-shopsense set image deployment/ui "ui=shopsense-ui:$tag" &&
+  kubectl --context kind-shopsense rollout status deployment/ui --timeout=180s
+```
+
+If the image is missing, check the import output and run `docker exec shopsense-control-plane crictl images`. For a pod in `CrashLoopBackOff`, run `kubectl --context kind-shopsense get pods` and inspect the failing pod with `kubectl --context kind-shopsense logs POD_NAME --previous`.
 
 ## Limitations
 
