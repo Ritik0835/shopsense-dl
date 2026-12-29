@@ -120,13 +120,19 @@ This model is kept in the repository (`cnn/`) as the "CNN trained from scratch" 
 | Setup | 30-day input window, predict the next day, hidden size 64, Adam (learning rate 5e-3), 30 epochs |
 | Split | 80/20 chronological split, normalized with training statistics only (no leakage from the test period) |
 
-| Model | MAE | RMSE |
-|---|---|---|
-| Naive baseline (tomorrow = today) | 9.25 | 11.07 |
-| RNN | 4.53 | 5.70 |
-| **LSTM** | **4.40** | **5.62** |
+Each cell shows **MAE / RMSE** in sales units. Lower is better. Each column measures the error on that specific future day.
 
-Both recurrent models cut the naive baseline's error roughly in half. The LSTM is slightly better, but the gap is small: the series is synthetic with noise of standard deviation 5, so an RMSE near 5.6 is close to the best any model can reach. LSTMs usually show a larger advantage on longer windows and messier real data.
+| Method | Day 1 | Day 3 | Day 7 | Day 14 |
+|---|---:|---:|---:|---:|
+| Repeat the last value | 9.25 / 11.07 | 18.67 / 21.08 | 5.82 / 7.39 | **6.07 / 7.77** |
+| Repeat the last week | 5.79 / 7.36 | 5.81 / 7.38 | 5.82 / 7.39 | **6.07 / 7.77** |
+| RNN | 4.53 / 5.70 | 5.22 / 6.61 | 6.46 / 8.13 | 9.72 / 11.69 |
+| LSTM | **4.40 / 5.62** | **5.08 / 6.43** | **5.28 / 6.86** | 7.04 / 8.77 |
+| Test windows | 219 | 217 | 213 | 206 |
+
+The LSTM reduced next-day MAE by 24% compared with repeating the last week. It also led on days 3 and 7. Both simple baselines beat it on day 14. They agree on days 7 and 14 because those days fall on the same weekday as the last observation.
+
+For each starting date, the model sees the previous 30 observations and feeds its own predictions back into the window. We score only forecasts with an observed target in the test set. Run `python forecast/train.py` from the repository root to regenerate [the metrics](forecast/metrics.json) and chart. These results use the default synthetic series. An existing `data/sales.csv` overrides it.
 
 ![Forecast comparison](forecast/comparison.png)
 
@@ -372,7 +378,7 @@ It prints a temporary `trycloudflare.com` address. The link works only while you
 
 - **One service per model** instead of one big app: independent images and limits, and a failing model cannot take down the others.
 - **A shared base image** keeps the heavy PyTorch layer stored once and speeds up rebuilds.
-- **Chronological split and train-only normalization** for the forecasting data, to avoid leaking information from the test period. A naive baseline is reported so the models' numbers have context.
+- **Chronological split and train-only normalization** for the forecasting data, to avoid leaking information from the test period. Two simple baselines are reported so the models' numbers have context.
 - **Custom model vs pretrained model, compared honestly.** The from-scratch CNN scores 91% on its own dataset yet fails on real photos; pretrained models handle real photos. Seeing that gap was the main lesson of the image part.
 - **Hybrid CNN + transformer pipeline** instead of a single model: the CNN narrows the options and the transformer re-scores them with text labels the user can control.
 - **Local images and `IfNotPresent`** so the cluster never needs to pull project images from the internet.
